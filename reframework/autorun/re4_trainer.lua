@@ -1171,7 +1171,7 @@ end
 
 ---------------------------------------------------------------- items
 local ITEM_TYPES = { -- chainsaw.ItemType, name, in the order of the menu
-    { 1, "Ammo" }, { 2, "Healing" }, { 4, "Materials" }, { GUN, "Guns" }, { MELEE, "Knives" }, { 7, "Thrown" },
+    { 1, "Ammo" }, { 2, "Healing" }, { 4, "Materials" }, { GUN, "Weapons" }, { MELEE, "Knives" }, { 7, "Thrown" },
     { 3, "Weapon parts" }, { 9, "Treasures" }, { 10, "Treasures to fill" }, { "token", "Tokens" }, { "charm", "Keychains" },
     { "case", "Case designs" }, { 8, "Armor" }, { 14, "Unique" }, { 0, "Key items" },
 }

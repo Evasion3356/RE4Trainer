@@ -625,7 +625,7 @@ local function closes(kind) local p = obj("close param", { OpenType = kind }) fi
 eq(closes(4), 0, "gives the camera back") eq(closes(4), 4, "a real typewriter does it itself") click("Open typewriter (save)") eq(closes(1), 1, "other closings as they are") clean("typewriter: no errors")
 
 ---------------------------------------------------------------- items and money
-tick() ui() eq(table.concat(labels["##Category"], "|"), "Ammo|Healing|Guns|Knives|Thrown|Treasures|Tokens|Keychains|Key items", "categories")
+tick() ui() eq(table.concat(labels["##Category"], "|"), "Ammo|Healing|Weapons|Knives|Thrown|Treasures|Tokens|Keychains|Key items", "categories")
 local function items_shown(label)
     CLICK = { ["##Item"] = true, [label .. "##Item"] = true } ui() CLICK = {} MENU, TIPS, HOVER = {}, {}, true ui() HOVER = false
     local shown = table.concat(MENU, "|") POPUP = nil return shown

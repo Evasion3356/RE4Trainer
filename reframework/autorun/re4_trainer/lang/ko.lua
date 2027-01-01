@@ -207,7 +207,6 @@ return {
     ["Ammo"] = "탄약",
     ["Healing"] = "회복",
     ["Materials"] = "재료",
-    ["Guns"] = "총기",
     ["Knives"] = "나이프",
     ["Thrown"] = "투척 무기",
     ["Weapon parts"] = "무기 부품",

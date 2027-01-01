@@ -207,7 +207,6 @@ return {
     ["Ammo"] = "Munición",
     ["Healing"] = "Curación",
     ["Materials"] = "Materiales",
-    ["Guns"] = "Armas de fuego",
     ["Knives"] = "Cuchillos",
     ["Thrown"] = "Arrojadizas",
     ["Weapon parts"] = "Piezas de armas",

@@ -207,7 +207,6 @@ return {
     ["Ammo"] = "彈藥",
     ["Healing"] = "回復物品",
     ["Materials"] = "材料",
-    ["Guns"] = "槍械",
     ["Knives"] = "小刀",
     ["Thrown"] = "投擲武器",
     ["Weapon parts"] = "武器配件",
