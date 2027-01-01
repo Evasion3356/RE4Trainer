@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 — unreleased
+
+- The aimbot, silent aim and triggerbot leave enemies alone while the game does not let them die, which it does during some animations. They only bled. Bosses are still targeted until they have no health left to take.
+
 ## 1.1.0 — 2027-01-01
 
 - The menu is in all languages of the game: French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified and Traditional Chinese. It follows the game's text language, or pick one under Status. The translations have not been checked by native speakers, so please tell me about mistakes.

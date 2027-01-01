@@ -63,6 +63,7 @@ Write down here what the user confirms in play, with the date.
 - Enemies that bleed but do not die: `HitPoint.addDamage` leaves 1 health while `NoDeath` is set, and resets to full with `Immortal`. Enemies get `NoDeath` from
   `CharacterBodyUpdater.requestNoDeath` in some animations (grabs, doors, jumps, terrain and role actions) until `cancelNoDeath`. Read in the code on 2027-01-01 after
   the user saw it with the aimbot; not measured in the game. One-hit kills do not get past it either.
+  Aimbot, silent aim and triggerbot skip them (`silent.can_hurt`), bosses only at 1 health, as e.g. Verdugo has the flag for a whole mode; Regenerador and Iron Maiden never. Not confirmed in play.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,
   and so has `enableReloadItem`, which is asked first and otherwise wants ammo in the case.
 - Ammo counter: `RemainingBulletSlotGui.setAmmoColorPanel(cur, max, infiniteAll, infiniteAmmo, id)` and, in the quick slots, `AmmoGui.draw` pick the play state; `infiniteAmmo`

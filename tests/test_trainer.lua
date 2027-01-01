@@ -71,6 +71,8 @@ local function hitpoint(now, max)
     local hp = obj("chainsaw.HitPoint", { now = now, max = max })
     hp.m.get_CurrentHitPoint = function() return hp.f.now end
     hp.m.get_DefaultHitPoint = function() return hp.f.max end
+    hp.m.get_NoDeath = function() return hp.f.no_death or false end
+    hp.m.get_Immortal = function() return hp.f.immortal or false end
     hp.m["resetHitPoint()"] = function() hp.f.now = hp.f.max end
     return hp
 end
@@ -709,6 +711,18 @@ rays.DamageCheckOtherThanPlayer = { collider }
 AIMING = false tick() tick() eq(presses(), nil, "not without aiming") set("Also without aiming", true) tick() tick()
 eq(presses(), "1385585625 ", "aims first, and no knife") AIMING = true tick() local both = presses() tick() local other = presses()
 eq(#both > #other and both or other, "1385585625 1785394695 2736506089 ", "then fires") set("Also without aiming", false) set("Triggerbot", false)
+
+do -- enemies that cannot die right now
+    local function fires() tick() tick() local a = presses() tick() return (a or presses()) ~= nil end
+    local function aims() view_camera.f.pitch = 0.0 tick() tick() return view_camera.f.pitch > 0.0 end
+    set("Triggerbot", true) eq(fires(), true, "trigger: can die") eq(aims(), true, "aimbot: can die")
+    for _, flag in ipairs { "no_death", "immortal" } do
+        enemy_hp.f[flag] = true eq(fires(), false, "trigger: cannot die, " .. flag) eq(aims(), false, "aimbot: cannot die, " .. flag)
+        enemy_hp.f[flag] = nil eq(fires(), true, "trigger: can die again") eq(aims(), true, "aimbot: can die again")
+    end
+    set("Silent aim", true) enemy_hp.f.no_death = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.no_death = nil
+    eq(fires(), true, "silent trigger: can die again") set("Silent aim", false) set("Triggerbot", false) aims() clean("cannot die: no errors")
+end
 
 local function floats(...) local o = obj("floats") o.floats = {} for i, v in ipairs { ... } do o.floats[(i - 1) * 4] = v end return o end
 -- Fires from the camera, straight ahead. Returns how high the shot is 5 m away.
