@@ -778,6 +778,6 @@ do
     assert(longest <= 500, "line too long: " .. longest)
     eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
     PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
-    PICK = { ["##Language"] = 4 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
-    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 2 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
+    PICK = { ["##Language"] = 14 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 21 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
 end

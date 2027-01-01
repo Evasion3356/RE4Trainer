@@ -39,11 +39,17 @@ except Exception as e:
 # Translations: every text that was shown has one, and none is left of a text that is gone.
 source = re.sub(r'"\s*\.\.\s*"', "", SCRIPT.read_text(encoding="utf-8"))
 literals = {s.partition("##")[0] for s in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source)}
-shown = {s for s in lua.globals().SEEN or () if s in literals and re.search("[A-Za-z]{2}", s)} - {"English", "XL", "XXL", "%.2fx"}
+shown = {s for s in lua.globals().SEEN or () if s in literals and re.search("[A-Za-z]{2}", s)} - {"XL", "XXL", "%.2fx"}
+languages = re.findall(r'\{ "(\w+)", "([^"]+)" \}', re.search(r"LIST = \{(.*?)\n    OF_GAME", source, re.S)[1])[1:]
+shown -= {name for _, name in languages}
 placeholders = lambda s: re.findall(r"%[-+ 0#]*[\d.]*[a-zA-Z]", s)
-# The font in REFramework has all characters of these two encodings.
-in_font = lambda s: all(c.encode("gb2312", "ignore") or c.encode("big5", "ignore") for c in s)
-for code in ("zh_cn", "zh_tw"):
+# The font in REFramework has all characters of these encodings, except for JIS level 2 kanji.
+in_font = lambda s: all(any(c.encode(e, "ignore") for e in ("gb2312", "big5", "cp1252", "cp1250", "cp1251", "euc_kr", "euc_jp")) for c in s)
+files = {path.stem for path in (SCRIPT.with_suffix("") / "lang").glob("*.lua")}
+if files != {code for code, _ in languages} - {"en"}:
+    print("languages in the menu and files differ:", sorted(files ^ {code for code, _ in languages} - {"en"}))
+    failed = True
+for code in sorted(files):
     table = lua.execute((SCRIPT.with_suffix("") / "lang" / f"{code}.lua").read_text(encoding="utf-8"))
     texts = dict(table.items())
     problems = {

@@ -195,11 +195,14 @@ end
 -- missing there stays English. Only the language in use is loaded.
 local lang = {
     texts = {}, active = "en",
-    LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
-    OF_GAME = { [12] = "zh_tw", [13] = "zh_cn" }, -- via.Language
+    LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "fr", "Français" }, { "it", "Italiano" }, { "de", "Deutsch" },
+        { "es", "Español (España)" }, { "es_419", "Español (Latinoamérica)" }, { "pt_br", "Português (Brasil)" }, { "pl", "Polski" },
+        { "ru", "Русский" }, { "ja", "日本語" }, { "ko", "한국어" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
+    OF_GAME = { [0] = "ja", [2] = "fr", [3] = "it", [4] = "de", [5] = "es", [6] = "ru", [7] = "pl", [10] = "pt_br", [11] = "ko",
+        [12] = "zh_tw", [13] = "zh_cn", [32] = "es_419" }, -- via.Language
 }
 
--- The font of the stable release (1.5.9.1) has no Chinese. Builds with font sizes have one that does.
+-- The font of the stable release (1.5.9.1) has only Latin letters. Builds with font sizes have one for all languages here.
 function lang.supported() return imgui.push_font_size ~= nil end
 
 -- With more arguments, text is a format.
@@ -2155,7 +2158,7 @@ end)
 -- the same in every REFramework build so far. Draw lists and font sizes are missing from the
 -- stable release (1.5.9.1), where plain widgets are used instead.
 -- Widgets look up their texts themselves. Only texts with values in them need tr().
-local ui = { page = "Player", inset = 0, heights = {}, slides = {}, wraps = {} }
+local ui = { page = "Player", inset = 0, heights = {}, slides = {}, wraps = {}, columns = {}, title = "" }
 
 local function rgb(hex, alpha) -- 0xRRGGBB to imgui's 0xAABBGGRR
     return (alpha or 255) << 24 | (hex & 0xFF) << 16 | (hex & 0xFF00) | hex >> 16
@@ -2240,12 +2243,12 @@ function ui.avail()
 end
 
 -- The parts of a word between which a line may break. Chinese and Japanese have no spaces: there it may break
--- after every character, but not before closing punctuation, nor after opening.
+-- after every character, but not before closing punctuation, nor after opening. Korean (EA to ED) has spaces.
 function ui.parts(word)
-    if not word:find("[\xE3-\xEF]") then return { word } end
+    if not word:find("[\xE3-\xE9\xEF]") then return { word } end
     local parts, last = {}, nil
     for c in word:gmatch("[\0-\x7F\xC2-\xF4][\x80-\xBF]*") do
-        local wide = c:byte() >= 0xE3 and c:byte() <= 0xEF
+        local wide = c:byte() >= 0xE3 and c:byte() <= 0xE9 or c:byte() == 0xEF
         if last and ((wide or last.wide) and not ui.CLOSING[c] and not ui.OPENING[last.char]) then
             parts[#parts + 1] = c
         else
@@ -2257,7 +2260,7 @@ function ui.parts(word)
 end
 
 ui.CLOSING, ui.OPENING = {}, {}
-for c in ("、 。 ， ！ ？ ： ； ） 」 』 》 】 ” ’ … — ％ · , . ! ? : ; ) %"):gmatch("[^ ]+") do ui.CLOSING[c] = true end
+for c in ("、 。 ， ！ ？ ： ； ） 」 』 》 】 ” ’ … — ％ · ー ・ っ ゃ ゅ ょ ッ ャ ュ ョ ァ ィ ゥ ェ ォ , . ! ? : ; ) %"):gmatch("[^ ]+") do ui.CLOSING[c] = true end
 for c in ("（ 「 『 《 【 “ ‘ ("):gmatch("[^ ]+") do ui.OPENING[c] = true end
 
 function ui.wrap(text, width)
@@ -2288,18 +2291,39 @@ function ui.note(text, color)
     for _, line in ipairs(ui.wrap(tr(text), ui.avail())) do ui.text(line, color or COLOR.dim) end
 end
 
+-- Runs fn(size) in the normal font size, or in the largest one in which text is not wider than width.
+function ui.fit(text, width, fn, base)
+    base = base or 16
+    local needed = imgui.calc_text_size(text).x
+    if needed <= width or width <= 0 then fn(base) return end
+    local size = math.max(10, math.floor(base * width / needed))
+    ui.font(size, fn, size)
+end
+
+-- Width for texts in front of widgets: the same for all in the card that ask for the same base, and wider than
+-- it if one of them needs that. Later texts only count from the next frame on.
+function ui.column(text, base)
+    local key = table.concat({ lang.active, ui.title, base, ui.scale }, "|")
+    ui.columns[key] = math.max(ui.columns[key] or base, imgui.calc_text_size(tr(text)).x + ui.px(12))
+    return math.max(base, math.min(ui.columns[key], math.floor(ui.avail() * 0.5)))
+end
+
 -- Text in front of a framed widget, on the same line.
 function ui.label(text, width, color)
     text = tr(text)
     local canvas, at = ui.canvas(), imgui.get_cursor_screen_pos()
     if canvas then
-        canvas:add_text({ at.x, at.y + ui.px(5) }, color or COLOR.text, text)
+        ui.fit(text, width - ui.px(6), function(size)
+            canvas:add_text({ at.x, at.y + ui.px(5 + (16 - size) * 0.5) }, color or COLOR.text, text)
+        end)
         imgui.set_cursor_screen_pos({ at.x + width, at.y })
     else
         ui.text(text, color)
         imgui.same_line()
     end
 end
+
+function ui.field(text, base, color) ui.label(text, ui.column(text, base), color) end
 
 -- Text that takes the height of a framed widget and ends the line.
 function ui.value(text, color)
@@ -2319,7 +2343,7 @@ function ui.card(title, fn)
         canvas:add_rect({ at.x, at.y }, { at.x + width, at.y + height }, COLOR.line, ui.px(6), 0, 1.0)
     end
     local inset = ui.inset
-    ui.inset = inset + pad
+    ui.inset, ui.title = inset + pad, title
     imgui.set_cursor_screen_pos({ at.x + pad, at.y + pad })
     imgui.begin_group()
     ui.scope(function()
@@ -2364,7 +2388,9 @@ function ui.switch(label, value, tip, hotkey, width)
     end
     if pressed then value = not value end
 
-    canvas:add_text({ at.x, at.y + pad }, value and COLOR.text or rgb(0xC9BFB7), tr(label))
+    ui.fit(tr(label), width - track_w - cap_w - ui.px(cap and 20 or 8), function(size)
+        canvas:add_text({ at.x, at.y + pad + ui.px((16 - size) * 0.5) }, value and COLOR.text or rgb(0xC9BFB7), tr(label))
+    end)
     local top = at.y + pad + math.max(0, (line_h - track_h) * 0.5)
     ui.font(14, function()
         for i, line in ipairs(lines) do
@@ -2392,11 +2418,17 @@ function ui.toggle(label, key, tip, width)
     if changed then cfg[key] = v save_cfg() end
 end
 
--- Toggles in two columns: { { label, key }, ... }
+-- Toggles in two columns, or in one if a label is too long: { { label, key }, ... }
 function ui.toggles(list)
     local gap = ui.px(28)
     local width = math.floor((ui.avail() - gap) * 0.5)
     local left = imgui.get_cursor_screen_pos().x
+    for _, t in ipairs(list) do
+        if imgui.calc_text_size(tr(t[1])).x > width - ui.px(42) then
+            for _, row in ipairs(list) do ui.toggle(row[1], row[2]) end
+            return
+        end
+    end
     for i, t in ipairs(list) do
         if i % 2 == 0 then
             imgui.same_line()
@@ -2407,38 +2439,65 @@ function ui.toggles(list)
 end
 
 function ui.slider(label, key, lo, hi, format, neutral)
-    ui.label(label, ui.px(140), neutral and cfg[key] ~= neutral and COLOR.gold or nil)
-    imgui.set_next_item_width(ui.avail() - (neutral and ui.px(68) or 0))
+    ui.field(label, ui.px(140), neutral and cfg[key] ~= neutral and COLOR.gold or nil)
+    local reset_w = math.max(ui.px(60), imgui.calc_text_size(tr("Reset")).x + ui.px(20))
+    imgui.set_next_item_width(ui.avail() - (neutral and reset_w + ui.px(8) or 0))
     local changed, v = imgui.slider_float("##" .. key, cfg[key], lo, hi, tr(format))
     if changed then cfg[key] = v save_cfg() end
     if neutral then
         imgui.same_line()
-        if imgui.button(lang.label("Reset##" .. key), { ui.avail(), 0 }) then cfg[key] = neutral save_cfg() end
+        if ui.button("Reset##" .. key) then cfg[key] = neutral save_cfg() end
     end
 end
 
 function ui.multiplier(label, key, lo, hi) ui.slider(label, key, lo, hi, "%.2fx", 1.0) end
 
--- Equally wide buttons that fill the line and queue their action: { { label, fn }, ... }
-function ui.buttons(list)
-    local width = math.floor((ui.avail() - ui.px(8) * (#list - 1)) / #list)
-    for i, b in ipairs(list) do
-        if i > 1 then imgui.same_line() end
-        if imgui.button(lang.label(b[1]), { width, 0 }) then queue(b[2]) end
-        if b[3] and imgui.is_item_hovered() then imgui.set_tooltip(tr(b[3])) end
+-- As wide as the line, if without a width.
+function ui.button(label, width)
+    width = width or ui.avail()
+    local height, pressed = imgui.calc_text_size("A").y + ui.px(10), false
+    ui.fit(tr(label:match("^(.-)##") or label), width - ui.px(10), function()
+        pressed = imgui.button(lang.label(label), { width, height })
+    end)
+    return pressed
+end
+
+-- Calls fn(i, width) for equally wide buttons that fill the line, or several lines if their texts need it.
+function ui.grid(labels, fn)
+    local avail, gap, widest = ui.avail(), ui.px(8), 0
+    for _, l in ipairs(labels) do widest = math.max(widest, imgui.calc_text_size(tr(l:match("^(.-)##") or l)).x + ui.px(10)) end
+    local per_line
+    for lines = 1, #labels do
+        per_line = math.ceil(#labels / lines)
+        if (avail - gap * (per_line - 1)) / per_line >= widest then break end
     end
+    for i = 1, #labels do
+        local column = (i - 1) % per_line
+        local here = math.min(per_line, #labels - (i - 1 - column))
+        if column > 0 then imgui.same_line() end
+        fn(i, math.floor((avail - gap * (here - 1)) / here))
+    end
+end
+
+-- Buttons that queue their action: { { label, fn, tip }, ... }
+function ui.buttons(list)
+    local labels = {}
+    for i, b in ipairs(list) do labels[i] = b[1] end
+    ui.grid(labels, function(i, width)
+        local b = list[i]
+        if ui.button(b[1], width) then queue(b[2]) end
+        if b[3] and imgui.is_item_hovered() then imgui.set_tooltip(tr(b[3])) end
+    end)
 end
 
 -- One of several, as buttons with the picked one in red: the bindings have no radio buttons.
 function ui.choice(key, labels)
-    local width = math.floor((ui.avail() - ui.px(8) * (#labels - 1)) / #labels)
-    for i, label in ipairs(labels) do
-        if i > 1 then imgui.same_line() end
+    ui.grid(labels, function(i, width)
         ui.push_color(21, cfg[key] == i and COLOR.red or rgb(0x2F2527))
         ui.scope(function() imgui.pop_style_color(1) end, function()
-            if imgui.button(lang.label(label .. "##" .. key), { width, 0 }) then cfg[key] = i save_cfg() end
+            if ui.button(labels[i] .. "##" .. key, width) then cfg[key] = i save_cfg() end
         end)
-    end
+    end)
 end
 
 function ui.main_button(label, fn)
@@ -2447,7 +2506,7 @@ function ui.main_button(label, fn)
 end
 
 function ui.amounts(label, value, id, amounts, fn)
-    ui.label(label, ui.px(60), COLOR.dim)
+    ui.field(label, ui.px(60), COLOR.dim)
     ui.label(value, ui.px(100))
     local list = {}
     for i, n in ipairs(amounts) do list[i] = { "+" .. n .. "##" .. id, function() fn(n) end } end
@@ -2455,7 +2514,7 @@ function ui.amounts(label, value, id, amounts, fn)
 end
 
 function ui.combo(label, index, labels)
-    ui.label(label, ui.px(90))
+    ui.field(label, ui.px(90))
     imgui.set_next_item_width(ui.avail())
     local shown = {}
     for i, text in ipairs(labels) do shown[i] = tr(text) end
@@ -2471,7 +2530,7 @@ end
 
 -- A combo with a tooltip for each entry, which imgui.combo cannot do. entries: { { label, tip }, ... }
 function ui.picker(label, index, entries)
-    ui.label(label, ui.px(90))
+    ui.field(label, ui.px(90))
     local width, id, picked = ui.avail(), "picker##" .. label, nil
     local canvas, at, text = ui.canvas(), imgui.get_cursor_screen_pos(), entries[index].label
     local line_h = imgui.calc_text_size("A").y
@@ -2508,13 +2567,13 @@ end
 
 function ui.key_cap(vk) return (key_name(vk):gsub("Numpad", "Num")) end
 
-function ui.dot(color, text)
+function ui.dot(color, text, width)
     text = tr(text)
     local canvas, at, size = ui.canvas(), imgui.get_cursor_screen_pos(), imgui.calc_text_size("A").y
     if canvas then
         canvas:add_circle_filled({ at.x + ui.px(5), at.y + size * 0.5 }, ui.px(4), color, 16)
         imgui.set_cursor_screen_pos({ at.x + ui.px(16), at.y })
-        ui.text(text, COLOR.dim)
+        ui.fit(text, width or 0, function() ui.text(text, COLOR.dim) end)
     else
         ui.text(text, color)
     end
@@ -2555,7 +2614,7 @@ local function page_combat()
         ui.toggle("Reloading is free", "free_reload", "Reloading takes no ammo from your case, and works without any.")
         ui.toggle("Unlimited items", "infinite_items", "Healing items, thrown weapons and crafting materials are not used up.")
         ui.toggle("Unbreakable knives and armor", "unbreakable")
-        ui.label(view.loaded and tr("Clip: %d / %d", view.loaded, view.capacity) or "No gun in hand", ui.px(140))
+        ui.field(view.loaded and tr("Clip: %d / %d", view.loaded, view.capacity) or "No gun in hand", ui.px(140))
         ui.buttons({ { "Fill##clip", set_clip }, { "+1##clip", function() set_clip(1) end },
             { "+10##clip", function() set_clip(10) end } })
     end)
@@ -2585,7 +2644,7 @@ local function page_combat()
             if changed then cfg.crosshair_look, cfg.crosshair_variant = v, 1 save_cfg() end
             local look = crosshair.look()
             if look then
-                ui.label("Variant", ui.px(140))
+                ui.field("Variant", ui.px(140))
                 imgui.set_next_item_width(ui.avail())
                 changed, v = imgui.slider_int("##crosshair_variant", math.min(cfg.crosshair_variant, look[4]), 1, look[4])
                 if changed then cfg.crosshair_variant = v save_cfg() end
@@ -2598,7 +2657,7 @@ local function page_combat()
         end
         ui.toggle("Custom color", "crosshair_color")
         if cfg.crosshair_color then
-            ui.label("Color", ui.px(140))
+            ui.field("Color", ui.px(140))
             imgui.set_next_item_width(ui.avail())
             local picked, color = imgui.color_edit3("##crosshair_color", Vector3f.new(cfg.crosshair_r, cfg.crosshair_g, cfg.crosshair_b))
             if picked then
@@ -2626,7 +2685,7 @@ function upgrades.draw(i, weapon)
                 upgrades.set(weapon.key, function(s) return s.id == stat.id and s.level + n or nil end)
             end)
         end
-        ui.label(stat.name, ui.px(190))
+        ui.field(stat.name, ui.px(190))
         if imgui.button("-" .. id, { ui.px(28), 0 }) then step(-1) end
         imgui.same_line()
         if imgui.button("+" .. id, { ui.px(28), 0 }) then step(1) end
@@ -2655,7 +2714,7 @@ local function page_weapons()
             { "Pellets", "pellets", 1, 16 }, { "Pellet spread", "scatter", 0.0, 3.0, "%.2fx" } }) do
             local key = s[2]
             if gun[key] then
-                ui.label(s[1], ui.px(140))
+                ui.field(s[1], ui.px(140))
                 imgui.set_next_item_width(ui.avail())
                 local changed, v
                 if s[5] then changed, v = imgui.slider_float("##gun_" .. key, gun[key], s[3], s[4], s[5])
@@ -2723,7 +2782,7 @@ local function page_items()
         item_index = ui.picker("Item", math.min(item_index, #lists[item_kind]), lists[item_kind])
         local entry = lists[item_kind][item_index]
         if not ONE_ONLY[entry.type] then
-            ui.label("Count", ui.px(90))
+            ui.field("Count", ui.px(90))
             imgui.set_next_item_width(ui.avail())
             changed, i = imgui.slider_int("##count", item_count, 1, 100)
             if changed then item_count = i end
@@ -2744,7 +2803,7 @@ local function page_items()
     ui.card("Attache case", function()
         if #view.items == 0 then ui.note("Nothing here.") end
         for i, row in ipairs(view.items) do
-            ui.label(row.name, ui.avail() - ui.px(260))
+            ui.label(row.name, ui.avail() - math.min(ui.px(260), math.floor(ui.avail() * 0.6)))
             ui.label(string.format("%d / %d", row.count, row.max), ui.px(80), COLOR.gold)
             if row.max > 1 and not ONE_ONLY[row.type] then
                 ui.buttons({ { "+10##case" .. i, function() stored.set_count(row.key, math.min(row.count + 10, row.max)) end },
@@ -2803,11 +2862,11 @@ local function page_unlocks()
     end)
     ui.card("Challenges", function()
         if not sure then
-            if imgui.button(lang.label("Complete all challenges"), { ui.avail(), 0 }) then sure = true end
+            if ui.button("Complete all challenges") then sure = true end
         else
             ui.note("This cannot be undone, and gives you the Steam achievements that belong to them.", COLOR.bright)
-            if imgui.button(lang.label("Yes, complete them"), { ui.avail(), 0 }) then sure = false queue(unlock_challenges) end
-            if imgui.button(lang.label("Cancel##challenges"), { ui.avail(), 0 }) then sure = false end
+            if ui.button("Yes, complete them") then sure = false queue(unlock_challenges) end
+            if ui.button("Cancel##challenges") then sure = false end
         end
         ui.note("For those of Separate Ways, do this while playing it.")
     end)
@@ -2830,9 +2889,10 @@ local function page_hotkeys()
         ui.toggle("Enable hotkeys", "hotkeys_enabled")
         for _, a in ipairs(ACTIONS) do
             local waiting = rebinding == a[1]
-            ui.label(a[2], ui.avail() - ui.px(230))
-            ui.label((key_name(cfg.keys[a[1]]):gsub("Numpad", tr("Numpad"))), ui.px(110), COLOR.gold)
-            if imgui.button(lang.label((waiting and "Press a key" or "Rebind") .. "##" .. a[1]), { ui.avail(), 0 }) then
+            local right = math.min(ui.px(230), math.floor(ui.avail() * 0.5))
+            ui.label(a[2], ui.avail() - right)
+            ui.label((key_name(cfg.keys[a[1]]):gsub("Numpad", tr("Numpad"))), math.floor(right * 0.48), COLOR.gold)
+            if ui.button((waiting and "Press a key" or "Rebind") .. "##" .. a[1]) then
                 rebinding = a[1]
             end
         end
@@ -2911,8 +2971,10 @@ local function draw_nav(page, width)
         canvas:add_rect_filled({ at.x, at.y }, { at.x + width, at.y + height }, COLOR.hover, 0, 0)
     end
     local line_h = imgui.calc_text_size("A").y
-    canvas:add_text({ at.x + ui.px(18), at.y + (height - line_h) * 0.5 },
-        (selected or hovered) and COLOR.text or COLOR.dim, tr(name))
+    ui.fit(tr(name), width - ui.px(50), function(size)
+        canvas:add_text({ at.x + ui.px(18), at.y + (height - line_h) * 0.5 + ui.px((16 - size) * 0.5) },
+            (selected or hovered) and COLOR.text or COLOR.dim, tr(name))
+    end)
     local error_here = name == "Status" and last_error
     if active > 0 or error_here then
         local badge = error_here and "!" or tostring(active)
@@ -2942,8 +3004,10 @@ local function draw_header(origin, width, height)
             canvas:add_text({ origin.x + ui.px(19), origin.y + ui.px(39) }, COLOR.gold, "Resident Evil 4")
             local bar_w = ui.px(200)
             local x = origin.x + width - bar_w - ui.px(56)
-            local text_w = imgui.calc_text_size(status).x
-            canvas:add_text({ x + bar_w - text_w, origin.y + ui.px(16) }, health and COLOR.text or COLOR.dim, status)
+            ui.fit(status, width - ui.px(240), function()
+                local text_w = imgui.calc_text_size(status).x
+                canvas:add_text({ x + bar_w - text_w, origin.y + ui.px(16) }, health and COLOR.text or COLOR.dim, status)
+            end, 14)
             if health then
                 local share = view.max_health > 0 and health / view.max_health or 0
                 ui.bar({ x = x, y = origin.y + ui.px(38) }, bar_w, ui.px(7), share,
@@ -2964,6 +3028,8 @@ end
 local function draw_window()
     local origin, size = imgui.get_window_pos(), imgui.get_window_size()
     local header, footer, side = ui.px(62), ui.px(30), ui.px(170)
+    for _, page in ipairs(PAGES) do side = math.max(side, imgui.calc_text_size(tr(page[1])).x + ui.px(52)) end
+    side = math.min(side, ui.px(230))
     local body = math.max(size.y - header - footer, 50)
     local canvas = ui.canvas()
     draw_header(origin, size.x, header)
@@ -2992,11 +3058,15 @@ local function draw_window()
     end)
 
     imgui.set_cursor_screen_pos({ origin.x + side + ui.px(16), origin.y + size.y - footer + ui.px(6) })
+    local room = size.x - side - ui.px(56)
     if last_message or not last_error then
-        ui.dot(last_message and COLOR.gold or COLOR.off, last_message or "Ready")
-        if last_error then imgui.same_line() end
+        ui.dot(last_message and COLOR.gold or COLOR.off, last_message or "Ready", last_error and room * 0.5 or room)
+        if last_error then
+            room = room - math.min(room * 0.5, imgui.calc_text_size(tr(last_message or "Ready")).x) - ui.px(24)
+            imgui.same_line()
+        end
     end
-    if last_error then ui.dot(COLOR.bright, "An error occurred, see Status.") end
+    if last_error then ui.dot(COLOR.bright, "An error occurred, see Status.", room) end
 end
 
 -- Its own window, shown together with REFramework's.
