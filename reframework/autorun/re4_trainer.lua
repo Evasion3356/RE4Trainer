@@ -195,9 +195,11 @@ end
 -- missing there stays English.
 local lang = {
     texts = {}, active = "en", packs = {}, failed = {},
+    -- Code, name, and the English name for the Arabic font, which has no other scripts.
     LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "fr", "Français" }, { "it", "Italiano" }, { "de", "Deutsch" },
         { "es", "Español (España)" }, { "es_419", "Español (Latinoamérica)" }, { "pt_br", "Português (Brasil)" }, { "pl", "Polski" },
-        { "ru", "Русский" }, { "ar", "Arabic" }, { "ja", "日本語" }, { "ko", "한국어" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
+        { "ru", "Русский", "Russian" }, { "ar", "Arabic" }, { "ja", "日本語", "Japanese" }, { "ko", "한국어", "Korean" },
+        { "zh_cn", "简体中文", "Simplified Chinese" }, { "zh_tw", "繁體中文", "Traditional Chinese" } },
     OF_GAME = { [0] = "ja", [2] = "fr", [3] = "it", [4] = "de", [5] = "es", [6] = "ru", [7] = "pl", [10] = "pt_br", [11] = "ko",
         [12] = "zh_tw", [13] = "zh_cn", [21] = "ar", [32] = "es_419" }, -- via.Language
 }
@@ -3043,7 +3045,7 @@ local function page_status()
         if not lang.supported() then ui.note("Other languages need a nightly build of REFramework.") return end
         local names, index = {}, 1
         for i, l in ipairs(lang.LIST) do
-            names[i] = l[2]
+            names[i] = lang.active == "ar" and l[3] or l[2]
             if l[1] == cfg.language then index = i end
         end
         local changed, i = ui.combo("Language", index, names)

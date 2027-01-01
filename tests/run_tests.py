@@ -40,7 +40,7 @@ except Exception as e:
 source = re.sub(r'"\s*\.\.\s*"', "", SCRIPT.read_text(encoding="utf-8"))
 literals = {s.partition("##")[0] for s in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source)}
 shown = {s for s in lua.globals().SEEN or () if s in literals and re.search("[A-Za-z]{2}", s)} - {"XL", "XXL", "%.2fx"}
-languages = re.findall(r'\{ "(\w+)", "([^"]+)" \}', re.search(r"LIST = \{(.*?)\n    OF_GAME", source, re.S)[1])[1:]
+languages = re.findall(r'\{ "(\w+)", "([^"]+)"[^}]* \}', re.search(r"LIST = \{(.*?)\n    OF_GAME", source, re.S)[1])[1:]
 shown -= {name for _, name in languages}  # "Arabic" is in ar.lua: the font for the other languages cannot show it
 placeholders = lambda s: re.findall(r"%[-+ 0#]*[\d.]*[a-zA-Z]", s)
 # The font in REFramework has all characters of these encodings, except for JIS level 2 kanji.
