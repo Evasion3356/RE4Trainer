@@ -40,7 +40,7 @@ Write down here what the user confirms in play, with the date.
   widget needs `lang.label` or `lang.visual`. Convert after wrapping, never before.
 - Other languages are longer than English. Labels in front of widgets are `ui.field` (the column grows), buttons `ui.button` and `ui.buttons` (they wrap to more lines), and
   `ui.fit` shrinks what is still too wide. Checked outside the game by drawing all pages with the real fonts, 780 and 600 wide (2027-01-01).
-- The tester who plays in Chinese reports that everything works (2027-01-01) without updating REFramework (was v1.5.9.1+474), with their own change to test build 1: it
+- The tester who plays in Chinese reports that everything works (2027-01-01) without updating REFramework (v1.5.9.1+474, commit ff25fe44: not an official nightly but kingboxnt's Chinese version, 3 commits on top of praydog's source of 2026-05-23), with their own change to test build 1: it
   opens the translation with `loadfile` and the path of the script instead of `require`. Not in our script. Supported is still only the latest nightly.
 - The languages other than Chinese have not been seen in the game, and no speaker has checked any of them (2027-01-01).
 - `require` after the script has loaded only finds files in `autorun` since REFramework's fix of 2026-10-10 (#1863). Before, it fails with "module not found", as on the
