@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.0 — 2027-01-01
+
+First version. Requires [REFramework](https://github.com/praydog/REFramework), which is not included.
+
+- Player: god mode, also for your partner, ignore hits, damage taken, heal, max health, move and game speed.
+- Combat: no reload, free reloading without any ammo in the case, unlimited items, unbreakable knives and armor, no recoil, no sway while aiming, no spread, always focused shots, reload speed, rate of fire, one-hit kills, damage dealt, freeze enemies.
+- Crosshair: type, fixed size, stretch and color of the game's own, or a custom one. Independent of recoil and spread.
+- Weapons: all upgrades up and down, also the exclusive ones. Clip size, critical chance, penetration, range, pellets and pellet spread of the gun in hand.
+- ESP and aimbot: enemy boxes, names, health and lines, traps, medallions, an aimbot, silent aim and a triggerbot.
+- Teleport: save and load a position, undo, bring your partner to you.
+- World: open the typewriter (save, load, storage) anywhere.
+- Items: add any item, with the game's description when you point at it, also treasures, tokens, keychains and case designs (also all you miss at once), craft without materials, fill stacks, attache case size. Pesetas, spinels, free shopping, completion points, extra content.
+- Unlocks and ranking: always S+, clear time, every save the first, challenges.
+- Mercenaries: time, combos, Mayhem and score.
