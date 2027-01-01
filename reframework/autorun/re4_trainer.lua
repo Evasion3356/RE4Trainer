@@ -1295,9 +1295,10 @@ local function add_item(entry, count)
     if ONE_ONLY[entry.type] then count = 1 end
     local left = count
     while left > 0 do
-        -- -1: the durability and ammo a new one has.
+        -- -1: the durability and kind of ammo a new one has. 0: rounds, so guns are filled below, as the game does for bonus weapons.
         local item = generate:call(nil, entry.id, left, -1, -1, 0, false)
         if not item then last_message = tr("The game cannot make %s", entry.name) return end
+        if entry.type == GUN then item:call("setAmmoCount", item:call("get_CurrentAmmoMax")) end
         local stack = math.max(1, item:call("get_StackMax"))
         if left > stack then item:call("setItemCount", stack) end
         local n = math.min(left, stack)

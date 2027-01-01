@@ -243,7 +243,9 @@ local statics = {
     ["getInventoryControllers(chainsaw.ContextID)"] = function(id) assert(id == "id 100000") return controllers end,
     generateItem = function(id, n, durability, ammo_id, rounds, change)
         assert(durability == -1 and ammo_id == -1 and rounds == 0 and change == false)
-        return thing(id, n, ({ [50] = 99, [100] = 50, [700] = 5 })[id] or 1)
+        local new = thing(id, n, ({ [50] = 99, [100] = 50, [700] = 5 })[id] or 1)
+        if id == 500 then new.m.get_CurrentAmmoMax, new.m.setAmmoCount = 10, function(r) LOADED = r end end -- only weapons have these
+        return new
     end,
     enableAddAppropriateInventory = function(it, a, b, c, d) assert(a == case and b == "keys" and c == "treasures" and d == unique) return it.f.count <= ROOM end,
     addAppropriateInventory = function(it) ROOM = ROOM - it.f.count GIVEN[#GIVEN + 1] = it.m.get_ItemId .. "x" .. it.f.count return obj("result") end,
@@ -638,7 +640,7 @@ end
 eq(items_shown("Handgun Ammo"), "Handgun Ammo", "item names") eq(TIPS["Common [button] ammo."], true, "the game's description") local one_row = LIST_H
 SLIDE = { ["##count"] = 70 } ui() SLIDE = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "100x50,100x20", "stack by stack")
 GIVEN, ROOM = {}, 60 click("Add to inventory") eq(table.concat(GIVEN, ","), "100x50", "stops when full") GIVEN, ROOM = {}, 1000
-PICK = { ["##Category"] = 9 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "500x1", "one gun")
+PICK = { ["##Category"] = 9 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "500x1", "one gun") eq(LOADED, 10, "a gun comes loaded")
 PICK = { ["##Category"] = 8 } ui() PICK = {} ui() eq(items_shown("Ruby (1)"), "Ruby (1)|Ruby (2)", "same names told apart") eq(LIST_H, 2 * one_row, "the list is as high as its entries")
 click("Fill##case1") eq(ammo.f.count, 50, "fill stack") ammo.f.count = 7 tick() click("+10##case1") eq(ammo.f.count, 17, "+10")
 GIVEN = {} PICK = { ["##Category"] = 7 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "50x70", "tokens in any number")
