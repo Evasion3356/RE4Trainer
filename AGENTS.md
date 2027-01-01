@@ -43,7 +43,8 @@ Write down here what the user confirms in play, with the date.
 - The tester who plays in Chinese reports that everything works (2027-01-01) without updating REFramework (v1.5.9.1+474, commit ff25fe44: not an official nightly but kingboxnt's Chinese version, 3 commits on top of praydog's source of 2026-05-23), with their own change to test build 1: it
   opens the translation with `loadfile` and the path of the script instead of `require`. Ours loads all translations at the start instead, which they have not tried. Supported is still only the latest nightly.
 - Confirmed in play by the user (2027-01-01): the languages look right in the menu, with no boxes or missing characters. They cannot read them, so the wording is unchecked:
-  no speaker has reviewed any translation. This was before the item categories were sorted.
+  no speaker has reviewed any translation. The sorted item categories are confirmed in English (2027-01-01, after a full
+  restart of the game; the user still saw the old order around a Reset Scripts, cause not known).
 - Call `require` only while the script starts, never from a callback: REFramework before its fix of 2026-10-10 (#1863) finds files in `autorun` only then. Setting
   `package.path` does not help, as REFramework's own `require` (`FS.cpp`) resets it before every call. So all translations are loaded at the start; the tests imitate the old rule.
 - A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.
