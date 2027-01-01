@@ -34,7 +34,7 @@ Settings are saved in `reframework/data/re4_trainer.json`.
 
 ## Languages
 
-All languages of the game: English, French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified Chinese (简体中文) and Traditional Chinese (繁體中文). The menu follows the game's text language; **Status → Language** picks another.
+The translations have not been checked by native speakers, so corrections are welcome. All languages of the game: English, French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified Chinese (简体中文) and Traditional Chinese (繁體中文). The menu follows the game's text language; **Status → Language** picks another.
 If you chose your own font in REFramework, it must have the characters of your language. Arabic uses a font from this download.
 
 To add or correct a translation, see `reframework/autorun/re4_trainer/lang/`.

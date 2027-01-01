@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.1.0 — unreleased
+## 1.1.0 — 2027-01-01
 
-- The menu is in all languages of the game: French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified and Traditional Chinese. It follows the game's text language, or pick one under Status. On older builds of REFramework it stays in English.
-- Requires the latest nightly build of REFramework, at least 01482 (v1.5.9.1+761).
+- The menu is in all languages of the game: French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified and Traditional Chinese. It follows the game's text language, or pick one under Status. The translations have not been checked by native speakers, so please tell me about mistakes.
+- Requires the latest nightly build of REFramework, at least 01482 (v1.5.9.1+761). Restart the game after updating.
 - With "Reloading is free" on, the ammo in reserve shows as the infinity symbol.
 - Guns you add are loaded. They came empty, also single-use rocket launchers.
 - Body armor is in its own item category, "Armor". It was under "Unique".

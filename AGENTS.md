@@ -65,6 +65,7 @@ Write down here what the user confirms in play, with the date.
 - Ammo counter: `RemainingBulletSlotGui.setAmmoColorPanel(cur, max, infiniteAll, infiniteAmmo, id)` and, in the quick slots, `AmmoGui.draw` pick the play state; `infiniteAmmo`
   puts INFINITE_ before it, for the reserve only. Read from the code (2027-01-01), not yet seen in play.
 - `generateItem` makes guns with the rounds you pass, and 0 is empty: the merchant passes the clip size, bonus weapons get `setAmmoCount(get_CurrentAmmoMax())`.
+- Guns added come loaded: confirmed in play (2027-01-01).
 - Rocket launcher, single use (confirmed in play, 2027-01-01): added empty, with "Reloading is free" Leon reloads it, and after that discards it. `PlayerEquipment.useWeapon` removes
   category 9 when it has no rounds left, except the infinite one. The user does not want an option for it, as the game has an infinite one.
 - Body armor is item 124001600, type Unique (14). `ItemType` 8 (Durability) is never returned. `UniqueInventory.addItem` does nothing when one is there already.
