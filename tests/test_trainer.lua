@@ -369,7 +369,11 @@ for _, n in ipairs { "same_line", "spacing", "set_cursor_screen_pos", "set_next_
 SEEN, LANGUAGE = {}, 12
 package.loaded["re4_trainer.lang.zh_tw"] = setmetatable({}, { __index = function(_, text) SEEN[text] = true end })
 CFG = { damage_taken = "bad", no_such_setting = true, keys = { heal = 0x66, nonsense = 5 } }
+-- Like older nightlies of REFramework (1.5.9.1+474): the script's folder is in the path only while the script loads.
+local lua_path = package.path
+package.path = lua_path .. ";" .. SCRIPT:gsub("[^/]+$", "") .. "?.lua"
 dofile(SCRIPT)
+package.path = lua_path
 eq(saved.damage_taken, 1.0, "wrong setting type ignored")
 eq(saved.no_such_setting, nil, "unknown setting ignored")
 local T = 0
@@ -760,7 +764,6 @@ clean("no errors")
 
 ---------------------------------------------------------------- language
 do
-    package.path = SCRIPT:gsub("[^/]+$", "") .. "?.lua;" .. package.path
     imgui.get_window_draw_list, imgui.get_window_size = function() return canvas end, xy(500, 1000)
     local lines, text_colored = {}, imgui.text_colored
     imgui.text_colored = function(s, color) lines[#lines + 1] = s return text_colored(s, color) end
@@ -779,5 +782,5 @@ do
     eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
     PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
     PICK = { ["##Language"] = 4 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
-    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 2 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
+    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 2 eq(shown("Heal"), true, "language: English for one without a translation") eq(package.path, lua_path, "language: search path left alone") clean("language: no errors")
 end

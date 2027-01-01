@@ -35,8 +35,11 @@ Write down here what the user confirms in play, with the date.
   `--unseen` lists translations the tests never show, so check by hand that those go through a lookup.
 - Use the game's own words. They are in its `.msg` files, and differ between Simplified and Traditional (Ashley 阿什莉 / 艾殊莉, attache case 手提箱 / 公事包).
 - The font in REFramework nightlies has Latin, Cyrillic, Japanese, Korean and Chinese, but not Thai or Arabic (read from the font, 2027-01-01). Those need a font of their own.
+- `require` after the script has loaded needs the `package.path` from load time (`lang.PATH`). REFramework 1.5.9.1+474 takes `autorun` out of the path again after
+  loading, and the tester got "module not found" there (2027-01-01); +761, which the user has, keeps it.
 - A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.
-- The Chinese menu and `GUISystem.get_MessageLanguage` have not been seen in the game yet (2027-01-01).
+- The user saw the menu in Chinese in the game (2027-01-01), and does not read Chinese, so the wording is unchecked. They did not say whether it followed the game's
+  language (`GUISystem.get_MessageLanguage`) or was picked under Status, nor whether item and enemy names changed: those stay unconfirmed.
 
 ## How the game works
 
