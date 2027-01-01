@@ -62,6 +62,9 @@ Write down here what the user confirms in play, with the date.
   about death from it, and `HitPoint.addDamage` takes it. So hits are changed after `calcInfo`. Fire and the like only use `addDamage`.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,
   and so has `enableReloadItem`, which is asked first and otherwise wants ammo in the case.
+- Ammo counter: `RemainingBulletSlotGui.setAmmoColorPanel(cur, max, infiniteAll, infiniteAmmo, id)` and, in the quick slots, `AmmoGui.draw` pick the play state; `infiniteAmmo`
+  puts INFINITE_ before it, for the reserve only. Read from the code (2027-01-01), not yet seen in play.
+- Body armor is item 124001600, type Unique (14). `ItemType` 8 (Durability) is never returned. `UniqueInventory.addItem` does nothing when one is there already.
 - Items: weapons go through `CsInventory.use(EquipType, ...)`, which calls `Item.setItemCount` (thrown) or `setDurability` (knives) and then reads
   the value again to see if the item is gone. Healing is `use(InventorySlotType, ...)`. Crafting takes materials with `reduce(Guid, int)`, which selling uses
   too, so it is only skipped inside `craft`. Armor: `UniqueInventory.useDurability`.

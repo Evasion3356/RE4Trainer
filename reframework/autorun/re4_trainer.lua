@@ -656,6 +656,15 @@ local function int_of(arg)
     return n >= 0x80000000 and n - 0x100000000 or n
 end
 
+-- The ammo in reserve then shows as the infinity symbol, in the game's own states for it (INFINITE_DEFAULT, _EMPTY and
+-- _FULL): in the counter of the gun in hand, and in the quick slots, where a sum of -1 means there is no reserve.
+hook("chainsaw.gui.RemainingBulletSlotGui", "setAmmoColorPanel", function(args)
+    if cfg.free_reload then args[6] = TRUE end -- infiniteAmmo
+end, pass)
+hook("chainsaw.gui.WeaponShortcutHudSlotGui.SlotGui.AmmoGui", "draw", function(args)
+    if cfg.free_reload and int_of(args[5]) >= 0 then args[8] = TRUE end -- sum, ammoInfinite
+end, pass)
+
 -- Grenades and other thrown weapons.
 hook("chainsaw.Item", "setItemCount", function(args)
     if not cfg.infinite_items or not using.weapon[thread.get_id()] then return end
@@ -1170,8 +1179,9 @@ function gun_stats.read()
 end
 
 ---------------------------------------------------------------- items
+local ARMOR = 124001600 -- UniqueInventoryController._ArmorItemId. The game counts it as unique, and type 8 is never used.
 local ITEM_TYPES = { -- chainsaw.ItemType, name. The menu sorts them by name.
-    { 1, "Ammo" }, { 8, "Armor" }, { "case", "Case designs" }, { 2, "Healing" }, { 0, "Key items" }, { "charm", "Keychains" },
+    { 1, "Ammo" }, { "armor", "Armor" }, { "case", "Case designs" }, { 2, "Healing" }, { 0, "Key items" }, { "charm", "Keychains" },
     { MELEE, "Knives" }, { 4, "Materials" }, { 7, "Throwables" }, { "token", "Tokens" }, { 9, "Treasures" },
     { 10, "Treasures to fill" }, { 14, "Unique" }, { 3, "Weapon parts" }, { GUN, "Weapons" },
 }
@@ -1190,7 +1200,7 @@ local function sort_item_types()
 end
 -- The game counts these as unique or key items.
 local SUBTYPES = { { "isToken", "token" }, { "isCharm", "charm" }, { "isAttacheCaseSkin", "case" } }
-local ONE_ONLY = { [0] = true, [GUN] = true, [MELEE] = true, [3] = true, [8] = true, [10] = true, [14] = true, charm = true, case = true }
+local ONE_ONLY = { [0] = true, [GUN] = true, [MELEE] = true, [3] = true, [10] = true, [14] = true, armor = true, charm = true, case = true }
 local catalog = nil -- type -> { { id, name, label, type, tip }, ... }
 local item_names = {}
 function lang.forget_names() catalog, item_names = nil, {} end
@@ -1254,6 +1264,7 @@ local function build_catalog()
             for _, t in ipairs(SUBTYPES) do
                 if define:get_method(t[1]):call(nil, id) then kind = t[2] end
             end
+            if id == ARMOR then kind = "armor" end
             found[kind] = found[kind] or {}
             table.insert(found[kind], { id = id, name = name, type = kind, tip = item_tip(id, kind) })
         end

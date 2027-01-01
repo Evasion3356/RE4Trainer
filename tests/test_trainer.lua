@@ -66,7 +66,7 @@ CAPTIONS = { ["caption 100"] = "Common <ICON FIRE>\r\nammo.", ["caption 1400"] =
     CH_Mes_Main_StatusEffectID_00_015_000_0 = "+{0}% bolts.", CH_Mes_Main_StatusEffectID_00_020_000_0 = "{0} gunpowder." }
 local NAMES = { [100] = "Handgun Ammo", [200] = "Green Herb", [500] = "SG-09 R", [600] = "Combat Knife", [700] = "Hand Grenade",
     [50] = "Silver Token", [51] = "Old Key", [1400] = "Chicken", [1401] = "Striker", [1402] = "Zealot", [900] = "Ruby", [901] = "Ruby", [999] = "#Rejected# x" }
-local function item_type(id) return id // 100 == 9 and 9 or id // 100 end
+local function item_type(id) return id == 124001600 and 14 or id // 100 == 9 and 9 or id // 100 end
 local function hitpoint(now, max)
     local hp = obj("chainsaw.HitPoint", { now = now, max = max })
     hp.m.get_CurrentHitPoint = function() return hp.f.now end
@@ -463,7 +463,11 @@ local INV = "chainsaw.gui.inventory.CsInventory."
 eq(fire("chainsaw.WeaponItem.get_IsBulletFull", {}, gives(0)), 0, "ammo counts") set("No reload", true)
 eq(fire("chainsaw.WeaponItem.get_IsBulletFull", {}, gives(0)), 1, "no reload") set("No reload", false)
 local function reload() local cost fire(INV .. "reload", { 0, 0, 0, 5, 0, 0 }, function(a) cost = a[5] return 1 end) return cost end
-eq(reload(), 0, "reload costs ammo") set("Reloading is free", true) eq(reload(), 1, "free reload")
+local function counter() local a = { 0, 0, 3, 10, 0, 0, 500 } fire("chainsaw.gui.RemainingBulletSlotGui.setAmmoColorPanel", a, function() end) return a[5] .. a[6] .. a[7] end
+local function slot(sum) local a = { 0, 0, 3, 10, sum, 0, 0, 0, 500 } fire("chainsaw.gui.WeaponShortcutHudSlotGui.SlotGui.AmmoGui.draw", a, function() end) return a[6] .. a[7] .. a[8] .. a[9] end
+eq(counter() .. slot(40), "00500000500", "counter: reserve as it is") set("Reloading is free", true)
+eq(counter(), "01500", "counter: infinite reserve") eq(slot(40), "001500", "quick slot: infinite reserve") eq(slot(0xFFFFFFFF), "000500", "quick slot: thrown weapons have none")
+set("Reloading is free", false) eq(reload(), 0, "reload costs ammo") set("Reloading is free", true) eq(reload(), 1, "free reload")
 local function may_reload() local cost fire(INV .. "enableReloadItem", { 0, 0, 0, 0, 0, 0 }, function(a) cost = a[4] return 1 end) return cost end
 eq(may_reload(), 1, "free reload: without any ammo") set("Reloading is free", false) eq(may_reload(), 0, "reload needs ammo")
 local WEAPON, HERB, REDUCE = INV .. "use(chainsaw.EquipType, System.Int32, System.Int32)",
@@ -639,6 +643,9 @@ PICK = { ["##Category"] = 8 } ui() PICK = {} ui() eq(items_shown("Ruby (1)"), "R
 click("Fill##case1") eq(ammo.f.count, 50, "fill stack") ammo.f.count = 7 tick() click("+10##case1") eq(ammo.f.count, 17, "+10")
 GIVEN = {} PICK = { ["##Category"] = 7 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "50x70", "tokens in any number")
 GIVEN = {} PICK = { ["##Category"] = 4 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "1400x1", "keychain") GIVEN = {}
+ENUM.armor, NAMES[124001600] = 124001600, "Body Armor" click("Read the item list again") ui()
+eq(table.concat(labels["##Category"], "|"):sub(1, 18), "Ammo|Armor|Healing", "armor has a category") PICK = { ["##Category"] = 2 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "124001600x1", "armor added")
+ENUM.armor, NAMES[124001600], GIVEN = nil, nil, {} click("Read the item list again") PICK = { ["##Category"] = 4 } ui() PICK = {}
 OWNED[1400] = true click("Add all") eq(table.concat(GIVEN, ","), "1401x1,1402x1", "add all: only the missing ones") GIVEN = {}
 FITTED[1401] = true click("Add all") eq(table.concat(GIVEN, ","), "1402x1", "nor one that is on the case") GIVEN = {}
 OWNED[1402] = true click("Add all") eq(#GIVEN, 0, "nothing missing") OWNED[1402] = nil ROOM = 0 click("Add all") eq(#GIVEN, 0, "no room") ROOM = 1000

@@ -4,6 +4,8 @@
 
 - The menu is in all languages of the game: French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified and Traditional Chinese. It follows the game's text language, or pick one under Status. On older builds of REFramework it stays in English.
 - Requires the latest nightly build of REFramework, at least 01482 (v1.5.9.1+761).
+- With "Reloading is free" on, the ammo in reserve shows as the infinity symbol.
+- Body armor is in its own item category, "Armor". It was under "Unique".
 - Item names follow when you change the game's language.
 - The item categories are in alphabetical order, and have the same names as in the RE7 trainer: "Weapons" instead of "Guns", "Throwables" instead of "Thrown".
 
