@@ -20,4 +20,5 @@ if not (game / "dinput8.dll").exists():
     sys.exit(f"REFramework (dinput8.dll) is not installed in {game}")
 (game / SCRIPT).parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(ROOT / SCRIPT, game / SCRIPT)
+shutil.copytree(ROOT / SCRIPT.with_suffix(""), game / SCRIPT.with_suffix(""), dirs_exist_ok=True)  # translations
 print(f"Deployed to {game / SCRIPT}")

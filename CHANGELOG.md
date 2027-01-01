@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 — unreleased
+
+- The menu is also in Simplified and Traditional Chinese. It follows the game's text language, or pick one under Status. Needs a nightly build of REFramework; the stable release has no font for it and stays in English.
+- Item names follow when you change the game's language.
+
 ## 1.0.0 — 2027-01-01
 
 First version. Requires [REFramework](https://github.com/praydog/REFramework), which is not included.

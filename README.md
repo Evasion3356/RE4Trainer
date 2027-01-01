@@ -7,7 +7,7 @@ A trainer for Resident Evil 4 (2023), running as a [REFramework](https://github.
 ## Install
 
 1. Install REFramework for RE4 (`dinput8.dll` in the game folder, next to `re4.exe`).
-2. Extract the release zip into the game folder, so the script ends up at `reframework/autorun/re4_trainer.lua`.
+2. Extract the release zip into the game folder, so the script ends up at `reframework/autorun/re4_trainer.lua`, with the folder `re4_trainer` next to it.
 3. Start the game, load a save, press **Insert**. The trainer has its own window next to REFramework's.
 
 Closed the window? Open **Script Generated UI → RE4 Trainer** in REFramework and turn on "Show the trainer window".
@@ -30,6 +30,14 @@ Default hotkeys (numpad): 1 god mode, 2 no reload, 3 unlimited items, 4 one-hit 
 7 save position, 8 load position, 9 ESP, 0 aimbot, `.` triggerbot, `+` silent aim, `-` freeze enemies, `*` undo teleport, `/` bring your partner here.
 
 Settings are saved in `reframework/data/re4_trainer.json`.
+
+## Languages
+
+English, Simplified Chinese (简体中文) and Traditional Chinese (繁體中文). The menu follows the game's text language; **Status → Language** picks another.
+Chinese needs a [nightly build of REFramework](https://github.com/praydog/REFramework-nightly/releases): the stable release (1.5.9.1) has no font for it, so the menu stays in English there.
+If you chose your own font in REFramework, it must have Chinese characters.
+
+To add or correct a translation, see `reframework/autorun/re4_trainer/lang/`.
 
 ## Good to know
 

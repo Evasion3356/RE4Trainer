@@ -219,6 +219,7 @@ S["chainsaw.WeaponCustomManager"] = obj("custom", {}, { getCriticalRate_Normal =
     ["getMaxCustomLevel(chainsaw.WeaponID, chainsaw.LimitBreakCustomCategory)"] = function(_, c) return LEVELS[15 + c][2] end })
 GIVEN, ROOM = {}, 1000
 local statics = {
+    get_MessageLanguage = function() return LANGUAGE end,
     createCustomParamHolder = function(item)
         assert(item == pistol, "needs the real item")
         local params = { obj("param", {}, { get_IsValid = true }), obj("param", {}, { get_IsValid = false }), obj("param", {}, { get_IsValid = true }),
@@ -364,6 +365,9 @@ imgui = {
 for _, n in ipairs { "same_line", "spacing", "set_cursor_screen_pos", "set_next_item_width", "set_next_window_size",
     "set_next_window_pos", "tree_pop" } do imgui[n] = function() end end
 
+-- A language without texts, which notes what is looked up: run_tests.py compares that with the translations.
+SEEN, LANGUAGE = {}, 12
+package.loaded["re4_trainer.lang.zh_tw"] = setmetatable({}, { __index = function(_, text) SEEN[text] = true end })
 CFG = { damage_taken = "bad", no_such_setting = true, keys = { heal = 0x66, nonsense = 5 } }
 dofile(SCRIPT)
 eq(saved.damage_taken, 1.0, "wrong setting type ignored")
@@ -394,12 +398,13 @@ local function gives(v) return function() return v end end
 local function clean(w) eq(ERR, nil, w) end
 
 ---------------------------------------------------------------- menu
-tick() ui() clean("no player: no errors")
+tick() ui() clean("no player: no errors") eq(next(SEEN), nil, "no translation on the stable REFramework")
+imgui.push_font_size, imgui.pop_font_size = function() depth = depth + 1 end, function() depth = depth - 1 end
 PLAYING = true tick() ui() clean("in game: no errors")
 imgui.get_window_draw_list = function() return canvas end
-imgui.push_font_size, imgui.pop_font_size, imgui.item_size = function() depth = depth + 1 end, function() depth = depth - 1 end, function() end
+imgui.item_size = function() end
 ui() ui() clean("drawn menu: no errors")
-imgui.get_window_draw_list, imgui.push_font_size = nil, nil
+imgui.get_window_draw_list = nil
 
 ---------------------------------------------------------------- health
 local function hit(go, amount)
@@ -752,3 +757,27 @@ do
 end
 KEYS = {} set("Enable hotkeys", false) local god = saved.god_mode tap(0x61) eq(saved.god_mode, god, "hotkeys off") set("Enable hotkeys", true) tap(0x61) eq(saved.god_mode, not god, "hotkey")
 clean("no errors")
+
+---------------------------------------------------------------- language
+do
+    package.path = SCRIPT:gsub("[^/]+$", "") .. "?.lua;" .. package.path
+    imgui.get_window_draw_list, imgui.get_window_size = function() return canvas end, xy(500, 1000)
+    local lines, text_colored = {}, imgui.text_colored
+    imgui.text_colored = function(s, color) lines[#lines + 1] = s return text_colored(s, color) end
+    local function shown(l) tick() lines = {} ui() return labels[l] == true end
+    eq(shown("Heal"), true, "language: English label") LANGUAGE = 13
+    eq(shown("恢复生命值##Heal"), true, "language: follows the game") eq(labels["Heal"], nil, "language: no English left")
+    eq(labels["重置##Reset##damage_taken"], true, "language: label with an id") eq(labels["移动与视角"], true, "language: card title")
+    eq(table.concat(labels["##Category"], "|"):find("弹药", 1, true), 1, "language: list entries")
+    local text, longest = table.concat(lines), 0
+    for _, l in ipairs(lines) do
+        longest = math.max(longest, #l * 8)
+        for _, c in ipairs { "。", "，", "：", "”" } do assert(l:sub(1, #c) ~= c, "line starts with punctuation: " .. l) end
+        assert(utf8.len(l), "line broken inside a character: " .. l)
+    end
+    assert(longest <= 500, "line too long: " .. longest)
+    eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
+    PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
+    PICK = { ["##Language"] = 4 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 2 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
+end

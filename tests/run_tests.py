@@ -24,6 +24,7 @@ SCRIPT = ROOT / "reframework" / "autorun" / "re4_trainer.lua"
 parser = argparse.ArgumentParser()
 parser.add_argument("--sdk", type=Path)
 parser.add_argument("--exe", type=Path)
+parser.add_argument("--unseen", action="store_true", help="list translations that the tests never show")
 args = parser.parse_args()
 failed = False
 
@@ -34,6 +35,29 @@ try:
 except Exception as e:
     print("FAIL", e)
     failed = True
+
+# Translations: every text that was shown has one, and none is left of a text that is gone.
+source = re.sub(r'"\s*\.\.\s*"', "", SCRIPT.read_text(encoding="utf-8"))
+literals = {s.partition("##")[0] for s in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source)}
+shown = {s for s in lua.globals().SEEN or () if s in literals and re.search("[A-Za-z]{2}", s)} - {"English", "XL", "XXL", "%.2fx"}
+placeholders = lambda s: re.findall(r"%[-+ 0#]*[\d.]*[a-zA-Z]", s)
+# The font in REFramework has all characters of these two encodings.
+in_font = lambda s: all(c.encode("gb2312", "ignore") or c.encode("big5", "ignore") for c in s)
+for code in ("zh_cn", "zh_tw"):
+    table = lua.execute((SCRIPT.with_suffix("") / "lang" / f"{code}.lua").read_text(encoding="utf-8"))
+    texts = dict(table.items())
+    problems = {
+        "missing": sorted(shown - set(texts)),
+        "not in the script": sorted(set(texts) - literals),
+        "different placeholders": [s for s, t in texts.items() if s != " percent" and placeholders(s) != placeholders(t)],
+        "stray %": [s for s, t in texts.items() if "%" in re.sub(r"%[-+ 0#]*[\d.]*[a-zA-Z]", "", t)],
+        "characters without a glyph": [t for t in texts.values() if not in_font(t)],
+    }
+    problems = {k: v for k, v in problems.items() if v}
+    if args.unseen:
+        print("never shown in the tests:", sorted(set(texts) - shown))
+    print(f"{code}: {len(texts)} texts, {len(shown)} seen in the tests, problems: {problems or 'none'}")
+    failed |= bool(problems)
 
 if args.sdk:
     types = set(re.findall(r"^T (\S+) ", args.sdk.read_text(encoding="utf-8"), re.M))

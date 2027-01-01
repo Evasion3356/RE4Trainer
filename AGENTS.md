@@ -27,6 +27,17 @@ Write down here what the user confirms in play, with the date.
 - imgui colour slots below 33 only. Close everything through `ui.scope`.
 - Lua allows 200 locals in the script. Put new things in tables, such as `crosshair` and `silent`.
 
+## Translations
+
+- Texts are English in the script and looked up by that English text in `re4_trainer/lang/<code>.lua`. The `ui.*` widgets do it themselves. Texts with values in them
+  need `tr("Clip: %d / %d", a, b)`: translate whole sentences, never pieces joined with `..`. A plain imgui widget needs `lang.label(...)`.
+- After adding or changing a text, change it in every language file. The tests list missing and outdated ones, wrong placeholders and characters without a glyph;
+  `--unseen` lists translations the tests never show, so check by hand that those go through a lookup.
+- Use the game's own words. They are in its `.msg` files, and differ between Simplified and Traditional (Ashley 阿什莉 / 艾殊莉, attache case 手提箱 / 公事包).
+- The font in REFramework nightlies has Latin, Cyrillic, Japanese, Korean and Chinese, but not Thai or Arabic (read from the font, 2027-01-01). Those need a font of their own.
+- A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.
+- The Chinese menu and `GUISystem.get_MessageLanguage` have not been seen in the game yet (2027-01-01).
+
 ## How the game works
 
 - Game code is `chainsaw.*`, with `share.*` below it. Offsets in the dump start at the class's own fields. In a disassembly,
