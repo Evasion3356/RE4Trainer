@@ -60,6 +60,9 @@ Write down here what the user confirms in play, with the date.
   Contexts can exist without a body.
 - Damage: `HitManager.updateDamage` stops at `HitController.get_Invincible`, then `calcInfo` fills `DamageInfo.Damage`, `checkKill` decides
   about death from it, and `HitPoint.addDamage` takes it. So hits are changed after `calcInfo`. Fire and the like only use `addDamage`.
+- Enemies that bleed but do not die: `HitPoint.addDamage` leaves 1 health while `NoDeath` is set, and resets to full with `Immortal`. Enemies get `NoDeath` from
+  `CharacterBodyUpdater.requestNoDeath` in some animations (grabs, doors, jumps, terrain and role actions) until `cancelNoDeath`. Read in the code on 2027-01-01 after
+  the user saw it with the aimbot; not measured in the game. One-hit kills do not get past it either.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,
   and so has `enableReloadItem`, which is asked first and otherwise wants ammo in the case.
 - Ammo counter: `RemainingBulletSlotGui.setAmmoColorPanel(cur, max, infiniteAll, infiniteAmmo, id)` and, in the quick slots, `AmmoGui.draw` pick the play state; `infiniteAmmo`
