@@ -192,15 +192,24 @@ end
 
 ---------------------------------------------------------------- language
 -- All texts are written in English here and looked up by it in re4_trainer/lang/<code>.lua. What is
--- missing there stays English. Only the language in use is loaded.
+-- missing there stays English.
 local lang = {
-    texts = {}, active = "en",
+    texts = {}, active = "en", packs = {}, failed = {},
     LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "fr", "Français" }, { "it", "Italiano" }, { "de", "Deutsch" },
         { "es", "Español (España)" }, { "es_419", "Español (Latinoamérica)" }, { "pt_br", "Português (Brasil)" }, { "pl", "Polski" },
         { "ru", "Русский" }, { "ar", "Arabic" }, { "ja", "日本語" }, { "ko", "한국어" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
     OF_GAME = { [0] = "ja", [2] = "fr", [3] = "it", [4] = "de", [5] = "es", [6] = "ru", [7] = "pl", [10] = "pt_br", [11] = "ko",
         [12] = "zh_tw", [13] = "zh_cn", [21] = "ar", [32] = "es_419" }, -- via.Language
 }
+
+-- All are loaded now, as REFramework before 2026-10-10 finds files next to a script only while the script starts.
+for _, entry in ipairs(lang.LIST) do
+    local code = entry[1]
+    if code ~= "auto" and code ~= "en" then
+        local ok, pack = pcall(require, "re4_trainer.lang." .. code)
+        if ok then lang.packs[code] = pack else lang.failed[code] = pack end
+    end
+end
 
 -- The font of the stable release (1.5.9.1) has only Latin letters. Builds with font sizes have one for all languages here.
 function lang.supported() return imgui.push_font_size ~= nil end
@@ -299,8 +308,8 @@ function lang.update()
     if wanted == "auto" then wanted = lang.OF_GAME[game] or "en" end
     if not lang.supported() then wanted = "en" end
     if wanted == lang.active then return end
-    lang.active, lang.texts = wanted, {} -- also when loading fails, so that it is not tried again
-    if wanted ~= "en" then lang.texts = require("re4_trainer.lang." .. wanted) end
+    lang.active, lang.texts = wanted, lang.packs[wanted] or {}
+    if lang.failed[wanted] then error(lang.failed[wanted], 0) end -- once: active is set
 end
 
 ---------------------------------------------------------------- player

@@ -369,8 +369,20 @@ for _, n in ipairs { "same_line", "spacing", "set_cursor_screen_pos", "set_next_
 SEEN, LANGUAGE = {}, 12
 package.loaded["re4_trainer.lang.zh_tw"] = setmetatable({}, { __index = function(_, text) SEEN[text] = true end })
 CFG = { damage_taken = "bad", no_such_setting = true, keys = { heal = 0x66, nonsense = 5 } }
-package.path = package.path .. ";" .. SCRIPT:gsub("[^/]+$", "") .. "?.lua" -- as REFramework does since 2026-10-10
-dofile(SCRIPT)
+-- As REFramework does before 2026-10-10: only while a script starts are the files next to it found. Its require puts
+-- package.path back before every call, so that a script cannot change it.
+do
+    local path, real = package.path, require
+    local starting = path .. ";" .. SCRIPT:gsub("[^/]+$", "") .. "?.lua"
+    local now = starting
+    function require(name)
+        package.path = now
+        if name == "re4_trainer.lang.pl" then error("damaged file") end -- one bad file must not stop the others
+        return real(name)
+    end
+    dofile(SCRIPT)
+    now, package.path = path, path
+end
 eq(saved.damage_taken, 1.0, "wrong setting type ignored")
 eq(saved.no_such_setting, nil, "unknown setting ignored")
 local T = 0
@@ -778,7 +790,9 @@ do
     assert(longest <= 500, "line too long: " .. longest)
     eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
     PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
-    PICK = { ["##Language"] = 15 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Language"] = 15 } ui() PICK = {} getmetatable(package.loaded["re4_trainer.lang.zh_tw"]).__index = dofile((SCRIPT:gsub("%.lua$", "/lang/zh_tw.lua"))) eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Language"] = 9 } ui() PICK = {} eq(shown("Heal"), true, "language: English when its file is damaged")
+    eq(ERR and ERR:find("damaged file", 1, true) ~= nil, true, "language: damaged file reported") ERR = nil
     PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 21
     local fonts = 0
     imgui.load_font, imgui.get_default_font_size = function(file) FONT = file return 7 end, function() return 16 end

@@ -41,10 +41,10 @@ Write down here what the user confirms in play, with the date.
 - Other languages are longer than English. Labels in front of widgets are `ui.field` (the column grows), buttons `ui.button` and `ui.buttons` (they wrap to more lines), and
   `ui.fit` shrinks what is still too wide. Checked outside the game by drawing all pages with the real fonts, 780 and 600 wide (2027-01-01).
 - The tester who plays in Chinese reports that everything works (2027-01-01) without updating REFramework (v1.5.9.1+474, commit ff25fe44: not an official nightly but kingboxnt's Chinese version, 3 commits on top of praydog's source of 2026-05-23), with their own change to test build 1: it
-  opens the translation with `loadfile` and the path of the script instead of `require`. Not in our script. Supported is still only the latest nightly.
+  opens the translation with `loadfile` and the path of the script instead of `require`. Ours loads all translations at the start instead, which they have not tried. Supported is still only the latest nightly.
 - The languages other than Chinese have not been seen in the game, and no speaker has checked any of them (2027-01-01).
-- `require` after the script has loaded only finds files in `autorun` since REFramework's fix of 2026-10-10 (#1863). Before, it fails with "module not found", as on the
-  tester's 1.5.9.1+474 (2027-01-01). Setting `package.path` does not help: REFramework's own `require` (`FS.cpp`) resets it before every call. We require a newer nightly instead.
+- Call `require` only while the script starts, never from a callback: REFramework before its fix of 2026-10-10 (#1863) finds files in `autorun` only then. Setting
+  `package.path` does not help, as REFramework's own `require` (`FS.cpp`) resets it before every call. So all translations are loaded at the start; the tests imitate the old rule.
 - A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.
 - The user saw the menu in Chinese in the game (2027-01-01), and does not read Chinese, so the wording is unchecked. They did not say whether it followed the game's
   language (`GUISystem.get_MessageLanguage`) or was picked under Status, nor whether item and enemy names changed: those stay unconfirmed.
