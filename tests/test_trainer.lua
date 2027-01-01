@@ -180,6 +180,8 @@ local enemy_go, enemy_at = at("enemy body", v3(0, 0, -5), { get_Valid = function
 enemy_at.m.get_Joints = array { joint("Head", 1.8), joint("Spine_2", 1.2) }
 local enemy_head = at("enemy head", v3(0, 0, -5))
 local ganado = context("ganado", 200000, enemy_hp, enemy_go, enemy_head, NIL)
+local motion_rate = obj("rate", { rate = 1.0 }) motion_rate.m.get_DamageRate = function() return motion_rate.f.rate end
+ganado.m.get_BodyUpdater = obj("enemy body updater", {}, { get_MotionDamageRate = motion_rate }, { ["chainsaw.EnemyBodyUpdater"] = true })
 local chicken = context("chicken", 81000, hitpoint(1, 1), (at("chicken", v3(0, 0, -4))), NIL, NIL)
 local view_camera = obj("chainsaw.PlayerCameraController", { yaw = 0.5, pitch = 0.0 })
 view_camera.m.get_Yaw = function() return view_camera.f.yaw end
@@ -722,6 +724,11 @@ do -- enemies that cannot die right now
         enemy_hp.f[flag] = true eq(fires(), false, "trigger: cannot die, " .. flag) eq(aims(), false, "aimbot: cannot die, " .. flag)
         enemy_hp.f[flag] = nil eq(fires(), true, "trigger: can die again") eq(aims(), true, "aimbot: can die again")
     end
+    local function animate(rate) motion_rate.f.rate = rate fire("chainsaw.EnemyBodyUpdater.EnemyMotionDamageRate.setRate", { 0, motion_rate }, gives(0)) end
+    local clock, now = os.clock, os.clock() + 10 os.clock = function() now = now + 0.002 return now end
+    eq(aims(), true, "aimbot: before the animation") animate(0.0) eq(fires(), false, "trigger: animation without damage") eq(aims(), false, "aimbot: animation without damage")
+    now = now + 0.2 eq(aims(), true, "aimbot: animation over") animate(0.0) eq(aims(), false, "aimbot: and again") os.clock = clock
+    animate(0.5) eq(fires(), true, "trigger: animation with less damage") eq(aims(), true, "aimbot: animation with less damage") animate(1.0)
     set("Silent aim", true) enemy_hp.f.no_death = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.no_death = nil
     eq(fires(), true, "silent trigger: can die again") set("Silent aim", false) set("Triggerbot", false) aims() clean("cannot die: no errors")
 end

@@ -1541,6 +1541,24 @@ local function is_alive(t)
     return t.go:call("get_Valid") and t.hp:call("get_CurrentHitPoint") > 0
 end
 
+-- Animations of enemies can change the damage they take, down to none at all. The game sets this rate anew every
+-- frame and resets it in between, so it is noted here when it is set.
+silent.rates = {} -- address of an enemy's rate -> until when it takes no damage
+hook("chainsaw.EnemyBodyUpdater.EnemyMotionDamageRate", "setRate", store_this, function(ret)
+    if not cfg.aimbot and not cfg.triggerbot then return ret end
+    guarded("damage rate", function()
+        local this = thread.get_hook_storage().this
+        local rate = this and sdk.to_managed_object(this):call("get_DamageRate")
+        if rate then silent.rates[this] = rate <= 0 and os.clock() + 0.15 or nil end
+    end)
+    return ret
+end)
+function silent.no_damage(t)
+    local body = next(silent.rates) and t.ctx:call("get_BodyUpdater")
+    local rate = body and is_a(body, "chainsaw.EnemyBodyUpdater") and body:call("get_MotionDamageRate")
+    return rate and (silent.rates[rate:get_address()] or 0) > os.clock()
+end
+
 -- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game. During some animations the game does not let it die: it
 -- bleeds and keeps 1 health. Ordinary enemies are left alone for that time. Bosses can be like that for a
 -- whole phase, so for them, and for kinds not known here, only once there is no health left to take.
@@ -1549,7 +1567,9 @@ silent.ORDINARY = { [200000] = true, [200001] = true, [200002] = true, [200003] 
 silent.PARASITES = { [200012] = true, [200014] = true } -- Regenerador, Iron Maiden: their parasites must be shot
 function silent.can_hurt(t)
     if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") then return false end
-    if silent.PARASITES[t.kind] or not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
+    if silent.PARASITES[t.kind] then return true end
+    if silent.no_damage(t) then return false end
+    if not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
     return not silent.ORDINARY[t.kind] and t.hp:call("get_CurrentHitPoint") > 1
 end
 
