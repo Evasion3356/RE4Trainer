@@ -72,6 +72,8 @@ local function hitpoint(now, max)
     hp.m.get_CurrentHitPoint = function() return hp.f.now end
     hp.m.get_DefaultHitPoint = function() return hp.f.max end
     hp.m.get_NoDeath = function() return hp.f.no_death or false end
+    hp.m.get_Invincible = function() return hp.f.invincible or false end
+    hp.m.get_NoDamage = function() return hp.f.no_damage or false end
     hp.m.get_Immortal = function() return hp.f.immortal or false end
     hp.m["resetHitPoint()"] = function() hp.f.now = hp.f.max end
     return hp
@@ -716,7 +718,7 @@ do -- enemies that cannot die right now
     local function fires() tick() tick() local a = presses() tick() return (a or presses()) ~= nil end
     local function aims() view_camera.f.pitch = 0.0 tick() tick() return view_camera.f.pitch > 0.0 end
     set("Triggerbot", true) eq(fires(), true, "trigger: can die") eq(aims(), true, "aimbot: can die")
-    for _, flag in ipairs { "no_death", "immortal" } do
+    for _, flag in ipairs { "no_death", "immortal", "invincible", "no_damage" } do
         enemy_hp.f[flag] = true eq(fires(), false, "trigger: cannot die, " .. flag) eq(aims(), false, "aimbot: cannot die, " .. flag)
         enemy_hp.f[flag] = nil eq(fires(), true, "trigger: can die again") eq(aims(), true, "aimbot: can die again")
     end

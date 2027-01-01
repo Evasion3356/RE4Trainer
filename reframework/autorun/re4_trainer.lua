@@ -1541,13 +1541,14 @@ local function is_alive(t)
     return t.go:call("get_Valid") and t.hp:call("get_CurrentHitPoint") > 0
 end
 
--- Whether shooting at a living enemy is of use. During some animations the game does not let it die: it
+-- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game. During some animations the game does not let it die: it
 -- bleeds and keeps 1 health. Ordinary enemies are left alone for that time. Bosses can be like that for a
 -- whole phase, so for them, and for kinds not known here, only once there is no health left to take.
 silent.ORDINARY = { [200000] = true, [200001] = true, [200002] = true, [200003] = true, [200004] = true, [200005] = true,
     [200008] = true, [200009] = true, [200010] = true, [200016] = true }
 silent.PARASITES = { [200012] = true, [200014] = true } -- Regenerador, Iron Maiden: their parasites must be shot
 function silent.can_hurt(t)
+    if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") then return false end
     if silent.PARASITES[t.kind] or not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
     return not silent.ORDINARY[t.kind] and t.hp:call("get_CurrentHitPoint") > 1
 end
