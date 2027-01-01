@@ -35,8 +35,8 @@ Write down here what the user confirms in play, with the date.
   `--unseen` lists translations the tests never show, so check by hand that those go through a lookup.
 - Use the game's own words. They are in its `.msg` files, and differ between Simplified and Traditional (Ashley 阿什莉 / 艾殊莉, attache case 手提箱 / 公事包).
 - The font in REFramework nightlies has Latin, Cyrillic, Japanese, Korean and Chinese, but not Thai or Arabic (read from the font, 2027-01-01). Those need a font of their own.
-- `require` after the script has loaded needs the `package.path` from load time (`lang.PATH`). REFramework 1.5.9.1+474 takes `autorun` out of the path again after
-  loading, and the tester got "module not found" there (2027-01-01); +761, which the user has, keeps it.
+- `require` after the script has loaded only finds files in `autorun` since REFramework's fix of 2026-10-10 (#1863). Before, it fails with "module not found", as on the
+  tester's 1.5.9.1+474 (2027-01-01). Setting `package.path` does not help: REFramework's own `require` (`FS.cpp`) resets it before every call. We require a newer nightly instead.
 - A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.
 - The user saw the menu in Chinese in the game (2027-01-01), and does not read Chinese, so the wording is unchecked. They did not say whether it followed the game's
   language (`GUISystem.get_MessageLanguage`) or was picked under Status, nor whether item and enemy names changed: those stay unconfirmed.
@@ -122,9 +122,10 @@ stay unconfirmed.
 Nexus page: https://www.nexusmods.com/residentevil42023/mods/8770 (game id 5195). Its ids are in `release.yml`. The workflows are those of RE7Trainer. The Nexus step needs the
 `NEXUS_API_KEY` repo secret, and a tag push skips the upload when Nexus already shows that version. 1.0.0 was uploaded by hand.
 
-1. Put the version and date in `CHANGELOG.md` (`## X.Y.Z — YYYY-MM-DD`, newest first). Keep `nexus_description.bbcode` in step with the README.
-2. Run the tests with `--sdk` and `--exe`; GitHub can only run the mock ones.
-3. Commit, then push a tag named exactly the version: this publishes on GitHub and Nexus. Only when the user asks for a release.
+1. If the trainer was developed on a newer REFramework than the minimum in `README.md` and `nexus_description.bbcode`, raise it there (both name it; the version is in `re2_framework_log.txt`).
+2. Put the version and date in `CHANGELOG.md` (`## X.Y.Z — YYYY-MM-DD`, newest first). Keep `nexus_description.bbcode` in step with the README.
+3. Run the tests with `--sdk` and `--exe`; GitHub can only run the mock ones.
+4. Commit, then push a tag named exactly the version: this publishes on GitHub and Nexus. Only when the user asks for a release.
 
 ## Testing in the running game
 

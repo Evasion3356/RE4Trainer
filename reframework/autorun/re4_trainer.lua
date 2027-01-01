@@ -195,7 +195,6 @@ end
 -- missing there stays English. Only the language in use is loaded.
 local lang = {
     texts = {}, active = "en",
-    PATH = package.path, -- some builds of REFramework take autorun out of it once the script has loaded
     LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
     OF_GAME = { [12] = "zh_tw", [13] = "zh_cn" }, -- via.Language
 }
@@ -228,13 +227,7 @@ function lang.update()
     if not lang.supported() then wanted = "en" end
     if wanted == lang.active then return end
     lang.active, lang.texts = wanted, {} -- also when loading fails, so that it is not tried again
-    if wanted == "en" then return end
-    local path = package.path
-    package.path = lang.PATH
-    local ok, res = pcall(require, "re4_trainer.lang." .. wanted)
-    package.path = path
-    if not ok then error(res, 0) end
-    lang.texts = res
+    if wanted ~= "en" then lang.texts = require("re4_trainer.lang." .. wanted) end
 end
 
 ---------------------------------------------------------------- player
