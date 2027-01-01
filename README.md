@@ -8,7 +8,7 @@ Minimum: **nightly 01482 (v1.5.9.1+761)**, the build this trainer was developed 
 ## Install
 
 1. Install the latest [nightly build of REFramework](https://github.com/praydog/REFramework-nightly/releases) for RE4 (`dinput8.dll` in the game folder, next to `re4.exe`).
-2. Extract the release zip into the game folder, so the script ends up at `reframework/autorun/re4_trainer.lua`, with the folder `re4_trainer` next to it.
+2. Extract the release zip into the game folder, so the script ends up at `reframework/autorun/re4_trainer.lua`, with the folder `re4_trainer` next to it. Arabic also needs the file in `reframework/fonts`.
 3. Start the game, load a save, press **Insert**. The trainer has its own window next to REFramework's.
 
 Closed the window? Open **Script Generated UI → RE4 Trainer** in REFramework and turn on "Show the trainer window".
@@ -34,8 +34,8 @@ Settings are saved in `reframework/data/re4_trainer.json`.
 
 ## Languages
 
-English, Simplified Chinese (简体中文) and Traditional Chinese (繁體中文). The menu follows the game's text language; **Status → Language** picks another.
-If you chose your own font in REFramework, it must have Chinese characters.
+All languages of the game: English, French, Italian, German, Spanish (Spain and Latin America), Brazilian Portuguese, Polish, Russian, Arabic, Japanese, Korean, Simplified Chinese (简体中文) and Traditional Chinese (繁體中文). The menu follows the game's text language; **Status → Language** picks another.
+If you chose your own font in REFramework, it must have the characters of your language. Arabic uses a font from this download.
 
 To add or correct a translation, see `reframework/autorun/re4_trainer/lang/`.
 
@@ -56,7 +56,7 @@ To add or correct a translation, see `reframework/autorun/re4_trainer/lang/`.
 
 ## Credits
 
-[REFramework](https://github.com/praydog/REFramework) by praydog. Some ideas come from Cheat Engine scripts by makotech222 and Cissa90.
+[REFramework](https://github.com/praydog/REFramework) by praydog. The Arabic font is a part of [DejaVu Sans](https://dejavu-fonts.github.io); its license is next to it. Some ideas come from Cheat Engine scripts by makotech222 and Cissa90.
 
 ## Development
 

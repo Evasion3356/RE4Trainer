@@ -778,6 +778,13 @@ do
     assert(longest <= 500, "line too long: " .. longest)
     eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
     PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
-    PICK = { ["##Language"] = 14 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
-    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 21 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
+    PICK = { ["##Language"] = 15 } ui() PICK = {} package.loaded["re4_trainer.lang.zh_tw"] = nil eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 21
+    local fonts = 0
+    imgui.load_font, imgui.get_default_font_size = function(file) FONT = file return 7 end, function() return 16 end
+    imgui.push_font, imgui.pop_font = function(id) assert(id == 7) fonts = fonts + 1 end, function() fonts = fonts - 1 end
+    eq(shown("ﺀﻞﻣ##Fill##clip"), true, "Arabic: letters joined, and from right to left") eq(FONT, "re4_trainer_arabic.ttf", "Arabic: its font")
+    eq(labels["ﺔﺤﺼﻟﺍ ﺓﺩﺎﻌﺘﺳﺍ##Heal"], true, "Arabic: two words") eq(labels["ﺔﻘﻴﻗﺩ +1##+1 minute"], true, "Arabic: numbers keep their order")
+    eq(labels["(ﻆﻔﺣ) ﺔﺒﺗﺎﻜﻟﺍ ﺔﻟﻵﺍ ﺢﺘﻓ##Open typewriter (save)"], true, "Arabic: brackets turned, lam and alef as one") eq(fonts, 0, "Arabic: font taken back")
+    LANGUAGE = 26 eq(shown("Heal"), true, "language: English for one without a translation") clean("language: no errors")
 end

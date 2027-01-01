@@ -34,7 +34,13 @@ Write down here what the user confirms in play, with the date.
 - After adding or changing a text, change it in every language file. The tests list missing and outdated ones, wrong placeholders and characters without a glyph;
   `--unseen` lists translations the tests never show, so check by hand that those go through a lookup.
 - Use the game's own words. They are in its `.msg` files, and differ between Simplified and Traditional (Ashley 阿什莉 / 艾殊莉, attache case 手提箱 / 公事包).
-- The font in REFramework nightlies has Latin, Cyrillic, Japanese, Korean and Chinese, but not Thai or Arabic (read from the font, 2027-01-01). Those need a font of their own.
+- The font in REFramework nightlies has Latin, Cyrillic, Japanese, Korean and Chinese, but not Thai or Arabic (read from the font, 2027-01-01).
+- Arabic: `reframework/fonts/re4_trainer_arabic.ttf` is DejaVu Sans cut down to Latin and the Arabic presentation forms. `lang.visual` joins the letters and puts a line in
+  drawing order. Keep plain text everywhere and convert only where it is drawn or measured: use `ui.text`, `ui.line`, `ui.paint` and `ui.size`, not imgui's own; a plain imgui
+  widget needs `lang.label` or `lang.visual`. Convert after wrapping, never before.
+- Other languages are longer than English. Labels in front of widgets are `ui.field` (the column grows), buttons `ui.button` and `ui.buttons` (they wrap to more lines), and
+  `ui.fit` shrinks what is still too wide. Checked outside the game by drawing all pages with the real fonts, 780 and 600 wide (2027-01-01).
+- The languages other than Chinese have not been seen in the game, and no speaker has checked any of them (2027-01-01).
 - `require` after the script has loaded only finds files in `autorun` since REFramework's fix of 2026-10-10 (#1863). Before, it fails with "module not found", as on the
   tester's 1.5.9.1+474 (2027-01-01). Setting `package.path` does not help: REFramework's own `require` (`FS.cpp`) resets it before every call. We require a newer nightly instead.
 - A new language: a file, an entry in `lang.LIST` and its `via.Language` number in `lang.OF_GAME`, and its code in `tests/run_tests.py`.

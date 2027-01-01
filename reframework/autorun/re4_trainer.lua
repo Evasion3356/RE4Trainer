@@ -197,9 +197,9 @@ local lang = {
     texts = {}, active = "en",
     LIST = { { "auto", "Same as the game" }, { "en", "English" }, { "fr", "Français" }, { "it", "Italiano" }, { "de", "Deutsch" },
         { "es", "Español (España)" }, { "es_419", "Español (Latinoamérica)" }, { "pt_br", "Português (Brasil)" }, { "pl", "Polski" },
-        { "ru", "Русский" }, { "ja", "日本語" }, { "ko", "한국어" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
+        { "ru", "Русский" }, { "ar", "Arabic" }, { "ja", "日本語" }, { "ko", "한국어" }, { "zh_cn", "简体中文" }, { "zh_tw", "繁體中文" } },
     OF_GAME = { [0] = "ja", [2] = "fr", [3] = "it", [4] = "de", [5] = "es", [6] = "ru", [7] = "pl", [10] = "pt_br", [11] = "ko",
-        [12] = "zh_tw", [13] = "zh_cn", [32] = "es_419" }, -- via.Language
+        [12] = "zh_tw", [13] = "zh_cn", [21] = "ar", [32] = "es_419" }, -- via.Language
 }
 
 -- The font of the stable release (1.5.9.1) has only Latin letters. Builds with font sizes have one for all languages here.
@@ -215,7 +215,77 @@ end
 -- For widgets. The English label stays behind "##", where imgui does not show it but tells widgets apart by it.
 function lang.label(label)
     local text = lang.texts[label:match("^(.-)##") or label]
-    return text and text .. "##" .. label or label
+    return text and lang.visual(text) .. "##" .. label or label
+end
+
+-- imgui draws characters one by one from left to right, and Arabic letters change with their neighbors. So turn a
+-- line into the characters to draw, just before it is drawn or measured. Everything else works with the plain text.
+lang.FORMS, lang.VISUAL = {}, {}
+do
+    local next_form, letter = 0xFE80, 0x621
+    -- How many forms each letter has: alone, at the end, at the start, in the middle. 0 is not a letter.
+    for n in ("122224242444442222444444440000004444444224"):gmatch("%d") do
+        n = tonumber(n)
+        if n > 0 then lang.FORMS[letter] = { first = next_form, count = n } end
+        next_form, letter = next_form + n, letter + 1
+    end
+    lang.FORMS[0x640] = { first = 0x640, count = 4, stretch = true }
+end
+lang.LAM_ALEF = { [0x622] = 0xFEF5, [0x623] = 0xFEF7, [0x625] = 0xFEF9, [0x627] = 0xFEFB }
+lang.MIRROR = { ["("] = ")", [")"] = "(", ["["] = "]", ["]"] = "[", ["«"] = "»", ["»"] = "«" }
+
+function lang.visual(text)
+    if lang.active ~= "ar" then return text end
+    local done = lang.VISUAL[text]
+    if done then return done end
+    if not text:find("[\xD8\xD9]") or not utf8.len(text) then return text end
+    local chars = {}
+    for _, c in utf8.codes(text) do -- without vowel signs and direction marks
+        if not (c >= 0x64B and c <= 0x65F or c == 0x670 or c >= 0x200B and c <= 0x200F or c >= 0x202A and c <= 0x202E) then chars[#chars + 1] = c end
+    end
+    local out, i, joined = {}, 1, false -- joined: the letter before reaches to this one
+    while i <= #chars do
+        local c, form = chars[i], lang.FORMS[chars[i]]
+        if form then
+            local alef = c == 0x644 and lang.LAM_ALEF[chars[i + 1]]
+            if alef then
+                out[#out + 1] = utf8.char(alef + (joined and 1 or 0))
+                i, joined = i + 1, false
+            else
+                local after = lang.FORMS[chars[i + 1]]
+                local reaches = form.count == 4 and after ~= nil and after.count > 1
+                local n = (joined and form.count > 1 and 1 or 0) + (reaches and 2 or 0)
+                out[#out + 1] = utf8.char(form.stretch and c or form.first + n)
+                joined = reaches
+            end
+        else
+            -- Numbers, formats and Latin words keep their order, with what stands between them.
+            local last = nil
+            if c < 0x80 and utf8.char(c):find("[%w%%+]") then
+                for k = i, #chars do
+                    if lang.FORMS[chars[k]] then break end
+                    if chars[k] < 0x80 and utf8.char(chars[k]):find("[%w%%+]") then last = k end
+                end
+            end
+            out[#out + 1] = last and utf8.char(table.unpack(chars, i, last)) or lang.MIRROR[utf8.char(c)] or utf8.char(c)
+            i, joined = last or i, false
+        end
+        i = i + 1
+    end
+    for a = 1, #out // 2 do out[a], out[#out + 1 - a] = out[#out + 1 - a], out[a] end
+    done = table.concat(out)
+    lang.VISUAL[text] = done
+    return done
+end
+
+-- Runs fn with the font of the language: REFramework's has no Arabic.
+function lang.with_font(fn)
+    if lang.active ~= "ar" then fn() return end
+    lang.font = lang.font or imgui.load_font("re4_trainer_arabic.ttf", imgui.get_default_font_size())
+    imgui.push_font(lang.font, imgui.get_default_font_size())
+    local ok, err = pcall(fn)
+    imgui.pop_font()
+    if not ok then error(err, 0) end
 end
 
 -- Called regularly, as the language can be changed in the game's options at any time.
@@ -1770,7 +1840,7 @@ local function draw_enemy(e, screen)
     local label = {}
     if cfg.esp_name then label[1] = string.format("%s  %.0f m", tr(e.name), e.distance) end
     if cfg.esp_health then label[#label + 1] = string.format("%.0f / %.0f", e.health, e.max_health) end
-    if #label > 0 then draw.text(table.concat(label, "  "), left, bottom.y + 2, WHITE) end
+    if #label > 0 then draw.text(lang.visual(table.concat(label, "  ")), left, bottom.y + 2, WHITE) end
 end
 
 local function draw_esp()
@@ -1863,7 +1933,7 @@ function marks.draw()
             local half = math.max(math.abs(at.y - top.y) * 0.5, 4.0)
             if cfg.esp_box then draw.outline_rect(at.x - half, at.y - half, half * 2, half * 2, color) end
             if cfg.esp_line then draw.line(screen.x * 0.5, screen.y, at.x, at.y, color) end
-            if cfg.esp_name then draw.text(string.format("%s  %.0f m", tr(t.name), t.distance), at.x - half, at.y + half + 2, color) end
+            if cfg.esp_name then draw.text(lang.visual(string.format("%s  %.0f m", tr(t.name), t.distance)), at.x - half, at.y + half + 2, color) end
         end
     end
 end
@@ -2045,8 +2115,8 @@ hook("chainsaw.ShotgunShellGenerator", "requestFire", silent.redirect, pass)
 -- Taken after the animations, so the boxes sit on this frame's pose.
 re.on_application_entry("BeginRendering", function() targeting("esp", update_esp) end)
 re.on_application_entry("BeginRendering", function() guarded("marks", marks.update) end)
-re.on_frame(function() guarded("mark drawing", marks.draw) end)
-re.on_frame(function() targeting("esp drawing", draw_esp) end)
+re.on_frame(function() guarded("mark drawing", lang.with_font, marks.draw) end)
+re.on_frame(function() targeting("esp drawing", function() lang.with_font(draw_esp) end) end)
 
 re.on_pre_application_entry("UpdateBehavior", function()
     guarded("player", resolve_player)
@@ -2264,7 +2334,7 @@ for c in ("、 。 ， ！ ？ ： ； ） 」 』 》 】 ” ’ … — ％ �
 for c in ("（ 「 『 《 【 “ ‘ ("):gmatch("[^ ]+") do ui.OPENING[c] = true end
 
 function ui.wrap(text, width)
-    local key = string.format("%d|%d|%s", width, imgui.calc_text_size("A").y, text)
+    local key = string.format("%d|%d|%s", width, ui.size("A").y, text)
     local lines = ui.wraps[key]
     if lines then return lines end
     lines = {}
@@ -2272,7 +2342,7 @@ function ui.wrap(text, width)
     for word in text:gmatch("[^ \t\r\n]+") do
         for i, part in ipairs(ui.parts(word)) do
             local longer = line and line .. (i == 1 and " " or "") .. part or part
-            if line and imgui.calc_text_size(longer).x > width then
+            if line and ui.size(longer).x > width then
                 lines[#lines + 1] = line
                 line = part
             else
@@ -2285,16 +2355,33 @@ function ui.wrap(text, width)
     return lines
 end
 
-function ui.text(text, color) imgui.text_colored(text, color or COLOR.text) end
+function ui.text(text, color) imgui.text_colored(lang.visual(text), color or COLOR.text) end
+
+function ui.size(text) return imgui.calc_text_size(lang.visual(text)) end
+
+function ui.paint(canvas, at, color, text) canvas:add_text(at, color, lang.visual(text)) end
+
+-- How far to move a text to the right within width: Arabic starts there.
+function ui.start(text, width) return lang.active == "ar" and math.max(0, width - ui.size(text).x) or 0 end
+
+-- A line of text at the start of the line.
+function ui.line(text, color)
+    local shift = ui.start(text, ui.avail())
+    if shift > 0 then
+        local at = imgui.get_cursor_screen_pos()
+        imgui.set_cursor_screen_pos({ at.x + shift, at.y })
+    end
+    ui.text(text, color)
+end
 
 function ui.note(text, color)
-    for _, line in ipairs(ui.wrap(tr(text), ui.avail())) do ui.text(line, color or COLOR.dim) end
+    for _, line in ipairs(ui.wrap(tr(text), ui.avail())) do ui.line(line, color or COLOR.dim) end
 end
 
 -- Runs fn(size) in the normal font size, or in the largest one in which text is not wider than width.
 function ui.fit(text, width, fn, base)
     base = base or 16
-    local needed = imgui.calc_text_size(text).x
+    local needed = ui.size(text).x
     if needed <= width or width <= 0 then fn(base) return end
     local size = math.max(10, math.floor(base * width / needed))
     ui.font(size, fn, size)
@@ -2304,7 +2391,7 @@ end
 -- it if one of them needs that. Later texts only count from the next frame on.
 function ui.column(text, base)
     local key = table.concat({ lang.active, ui.title, base, ui.scale }, "|")
-    ui.columns[key] = math.max(ui.columns[key] or base, imgui.calc_text_size(tr(text)).x + ui.px(12))
+    ui.columns[key] = math.max(ui.columns[key] or base, ui.size(tr(text)).x + ui.px(12))
     return math.max(base, math.min(ui.columns[key], math.floor(ui.avail() * 0.5)))
 end
 
@@ -2314,7 +2401,7 @@ function ui.label(text, width, color)
     local canvas, at = ui.canvas(), imgui.get_cursor_screen_pos()
     if canvas then
         ui.fit(text, width - ui.px(6), function(size)
-            canvas:add_text({ at.x, at.y + ui.px(5 + (16 - size) * 0.5) }, color or COLOR.text, text)
+            ui.paint(canvas, { at.x + ui.start(text, width - ui.px(10)), at.y + ui.px(5 + (16 - size) * 0.5) }, color or COLOR.text, text)
         end)
         imgui.set_cursor_screen_pos({ at.x + width, at.y })
     else
@@ -2331,7 +2418,7 @@ function ui.value(text, color)
     if not ui.canvas() then ui.text(text, color) return end
     local at = imgui.get_cursor_screen_pos()
     ui.label(text, 0, color)
-    local size = imgui.calc_text_size(text)
+    local size = ui.size(text)
     imgui.item_size({ at.x, at.y }, { at.x + size.x, at.y + size.y + ui.px(10) })
 end
 
@@ -2354,7 +2441,7 @@ function ui.card(title, fn)
         imgui.set_cursor_screen_pos({ at.x, bottom + ui.px(5) })
         imgui.spacing()
     end, function()
-        ui.text(tr(title), COLOR.gold)
+        ui.line(tr(title), COLOR.gold)
         fn()
     end)
 end
@@ -2365,18 +2452,18 @@ function ui.switch(label, value, tip, hotkey, width)
     tip = tip and tr(tip)
     if not canvas then
         local changed, v = imgui.checkbox(lang.label(label), value)
-        if tip and imgui.is_item_hovered() then imgui.set_tooltip(tip) end
+        if tip and imgui.is_item_hovered() then imgui.set_tooltip(lang.visual(tip)) end
         return changed, v
     end
     width = width or ui.avail()
     local at, track_w, track_h = imgui.get_cursor_screen_pos(), ui.px(34), ui.px(18)
     local right = at.x + width - track_w
     local cap = hotkey and cfg.hotkeys_enabled and cfg.keys[hotkey] and ui.key_cap(cfg.keys[hotkey])
-    local cap_w, line_h, small_h = 0, imgui.calc_text_size("A").y, 0
+    local cap_w, line_h, small_h = 0, ui.size("A").y, 0
     local lines = {}
     ui.font(14, function()
-        small_h = imgui.calc_text_size("A").y
-        if cap then cap_w = imgui.calc_text_size(cap).x + ui.px(12) end
+        small_h = ui.size("A").y
+        if cap then cap_w = ui.size(cap).x + ui.px(12) end
         if tip then lines = ui.wrap(tip, width - track_w - cap_w - ui.px(24)) end
     end)
     local pad = ui.px(4)
@@ -2389,17 +2476,17 @@ function ui.switch(label, value, tip, hotkey, width)
     if pressed then value = not value end
 
     ui.fit(tr(label), width - track_w - cap_w - ui.px(cap and 20 or 8), function(size)
-        canvas:add_text({ at.x, at.y + pad + ui.px((16 - size) * 0.5) }, value and COLOR.text or rgb(0xC9BFB7), tr(label))
+        ui.paint(canvas, { at.x + ui.start(tr(label), width - track_w - cap_w - ui.px(24)), at.y + pad + ui.px((16 - size) * 0.5) }, value and COLOR.text or rgb(0xC9BFB7), tr(label))
     end)
     local top = at.y + pad + math.max(0, (line_h - track_h) * 0.5)
     ui.font(14, function()
         for i, line in ipairs(lines) do
-            canvas:add_text({ at.x, at.y + pad + line_h + 1 + (i - 1) * (small_h + 1) }, COLOR.dim, line)
+            ui.paint(canvas, { at.x + ui.start(line, width - track_w - cap_w - ui.px(24)), at.y + pad + line_h + 1 + (i - 1) * (small_h + 1) }, COLOR.dim, line)
         end
         if cap then
             local x = right - cap_w - ui.px(10)
             canvas:add_rect({ x, top }, { x + cap_w, top + track_h }, COLOR.off, ui.px(3), 0, 1.0)
-            canvas:add_text({ x + ui.px(6), top + (track_h - small_h) * 0.5 }, COLOR.dim, cap)
+            ui.paint(canvas, { x + ui.px(6), top + (track_h - small_h) * 0.5 }, COLOR.dim, cap)
         end
     end)
 
@@ -2424,7 +2511,7 @@ function ui.toggles(list)
     local width = math.floor((ui.avail() - gap) * 0.5)
     local left = imgui.get_cursor_screen_pos().x
     for _, t in ipairs(list) do
-        if imgui.calc_text_size(tr(t[1])).x > width - ui.px(42) then
+        if ui.size(tr(t[1])).x > width - ui.px(42) then
             for _, row in ipairs(list) do ui.toggle(row[1], row[2]) end
             return
         end
@@ -2440,9 +2527,9 @@ end
 
 function ui.slider(label, key, lo, hi, format, neutral)
     ui.field(label, ui.px(140), neutral and cfg[key] ~= neutral and COLOR.gold or nil)
-    local reset_w = math.max(ui.px(60), imgui.calc_text_size(tr("Reset")).x + ui.px(20))
+    local reset_w = math.max(ui.px(60), ui.size(tr("Reset")).x + ui.px(20))
     imgui.set_next_item_width(ui.avail() - (neutral and reset_w + ui.px(8) or 0))
-    local changed, v = imgui.slider_float("##" .. key, cfg[key], lo, hi, tr(format))
+    local changed, v = imgui.slider_float("##" .. key, cfg[key], lo, hi, lang.visual(tr(format)))
     if changed then cfg[key] = v save_cfg() end
     if neutral then
         imgui.same_line()
@@ -2455,7 +2542,7 @@ function ui.multiplier(label, key, lo, hi) ui.slider(label, key, lo, hi, "%.2fx"
 -- As wide as the line, if without a width.
 function ui.button(label, width)
     width = width or ui.avail()
-    local height, pressed = imgui.calc_text_size("A").y + ui.px(10), false
+    local height, pressed = ui.size("A").y + ui.px(10), false
     ui.fit(tr(label:match("^(.-)##") or label), width - ui.px(10), function()
         pressed = imgui.button(lang.label(label), { width, height })
     end)
@@ -2465,7 +2552,7 @@ end
 -- Calls fn(i, width) for equally wide buttons that fill the line, or several lines if their texts need it.
 function ui.grid(labels, fn)
     local avail, gap, widest = ui.avail(), ui.px(8), 0
-    for _, l in ipairs(labels) do widest = math.max(widest, imgui.calc_text_size(tr(l:match("^(.-)##") or l)).x + ui.px(10)) end
+    for _, l in ipairs(labels) do widest = math.max(widest, ui.size(tr(l:match("^(.-)##") or l)).x + ui.px(10)) end
     local per_line
     for lines = 1, #labels do
         per_line = math.ceil(#labels / lines)
@@ -2486,7 +2573,7 @@ function ui.buttons(list)
     ui.grid(labels, function(i, width)
         local b = list[i]
         if ui.button(b[1], width) then queue(b[2]) end
-        if b[3] and imgui.is_item_hovered() then imgui.set_tooltip(tr(b[3])) end
+        if b[3] and imgui.is_item_hovered() then imgui.set_tooltip(lang.visual(tr(b[3]))) end
     end)
 end
 
@@ -2517,14 +2604,16 @@ function ui.combo(label, index, labels)
     ui.field(label, ui.px(90))
     imgui.set_next_item_width(ui.avail())
     local shown = {}
-    for i, text in ipairs(labels) do shown[i] = tr(text) end
+    for i, text in ipairs(labels) do shown[i] = lang.visual(tr(text)) end
     return imgui.combo("##" .. label, index, shown)
 end
 
 -- The game's own text about something, wrapped. "%" could be read as a format there.
 function ui.tip(text)
     if text and imgui.is_item_hovered() then
-        imgui.set_tooltip((table.concat(ui.wrap(text, ui.px(320)), "\n"):gsub("%%", tr(" percent"))))
+        local lines = {}
+        for i, line in ipairs(ui.wrap((text:gsub("%%", tr(" percent"))), ui.px(320))) do lines[i] = lang.visual(line) end
+        imgui.set_tooltip(table.concat(lines, "\n"))
     end
 end
 
@@ -2533,7 +2622,7 @@ function ui.picker(label, index, entries)
     ui.field(label, ui.px(90))
     local width, id, picked = ui.avail(), "picker##" .. label, nil
     local canvas, at, text = ui.canvas(), imgui.get_cursor_screen_pos(), entries[index].label
-    local line_h = imgui.calc_text_size("A").y
+    local line_h = ui.size("A").y
     -- As high as its entries, 7 is the space between them, and scrolling beyond 360.
     local height, list_h = line_h + ui.px(10), math.min(math.ceil(#entries * (line_h + ui.px(7))), ui.px(360))
     if canvas then -- drawn like a closed combo
@@ -2542,7 +2631,7 @@ function ui.picker(label, index, entries)
         local mid_x, mid_y, r = right - height * 0.5, at.y + height * 0.5, line_h * 0.4
         canvas:add_rect_filled({ at.x, at.y }, { right, at.y + height }, STYLE_COLORS[hot and 8 or 7], ui.px(4), 0)
         canvas:add_rect_filled({ right - height, at.y }, { right, at.y + height }, STYLE_COLORS[hot and 22 or 21], ui.px(4), 0)
-        canvas:add_text({ at.x + ui.px(9), at.y + ui.px(5) }, COLOR.text, text)
+        ui.paint(canvas, { at.x + ui.px(9), at.y + ui.px(5) }, COLOR.text, text)
         canvas:add_triangle_filled({ mid_x - r, mid_y - r * 0.6 }, { mid_x + r, mid_y - r * 0.6 }, { mid_x, mid_y + r * 0.8 }, COLOR.text)
     elseif imgui.button(text .. "##" .. label, { width, height }) then
         imgui.open_popup(id)
@@ -2556,7 +2645,7 @@ function ui.picker(label, index, entries)
         imgui.begin_child_window(id, { width, list_h }, false, 0)
         ui.scope(imgui.end_child_window, function()
             for i, e in ipairs(entries) do
-                if imgui.menu_item(e.label, "", i == index, true) then picked = i end
+                if imgui.menu_item(lang.visual(e.label), "", i == index, true) then picked = i end
                 ui.tip(e.tip)
             end
         end)
@@ -2569,7 +2658,7 @@ function ui.key_cap(vk) return (key_name(vk):gsub("Numpad", "Num")) end
 
 function ui.dot(color, text, width)
     text = tr(text)
-    local canvas, at, size = ui.canvas(), imgui.get_cursor_screen_pos(), imgui.calc_text_size("A").y
+    local canvas, at, size = ui.canvas(), imgui.get_cursor_screen_pos(), ui.size("A").y
     if canvas then
         canvas:add_circle_filled({ at.x + ui.px(5), at.y + size * 0.5 }, ui.px(4), color, 16)
         imgui.set_cursor_screen_pos({ at.x + ui.px(16), at.y })
@@ -2702,7 +2791,7 @@ local function page_weapons()
     ui.card("Upgrades", function()
         if #view.weapons == 0 then ui.note("No weapons in your case.") return end
         for i, weapon in ipairs(view.weapons) do
-            if imgui.tree_node(weapon.name .. "##weapon" .. i) then ui.scope(imgui.tree_pop, upgrades.draw, i, weapon) end
+            if imgui.tree_node(lang.visual(weapon.name) .. "##weapon" .. i) then ui.scope(imgui.tree_pop, upgrades.draw, i, weapon) end
         end
         ui.note("Free, and kept in your save.")
     end)
@@ -2970,9 +3059,9 @@ local function draw_nav(page, width)
     elseif hovered then
         canvas:add_rect_filled({ at.x, at.y }, { at.x + width, at.y + height }, COLOR.hover, 0, 0)
     end
-    local line_h = imgui.calc_text_size("A").y
+    local line_h = ui.size("A").y
     ui.fit(tr(name), width - ui.px(50), function(size)
-        canvas:add_text({ at.x + ui.px(18), at.y + (height - line_h) * 0.5 + ui.px((16 - size) * 0.5) },
+        ui.paint(canvas, { at.x + ui.px(18) + ui.start(tr(name), width - ui.px(52)), at.y + (height - line_h) * 0.5 + ui.px((16 - size) * 0.5) },
             (selected or hovered) and COLOR.text or COLOR.dim, tr(name))
     end)
     local error_here = name == "Status" and last_error
@@ -2980,9 +3069,9 @@ local function draw_nav(page, width)
         local badge = error_here and "!" or tostring(active)
         local x, y = at.x + width - ui.px(20), at.y + height * 0.5
         ui.font(14, function()
-            local size = imgui.calc_text_size(badge)
+            local size = ui.size(badge)
             canvas:add_circle_filled({ x, y }, ui.px(9), COLOR.red, 20)
-            canvas:add_text({ x - size.x * 0.5, y - size.y * 0.5 }, COLOR.text, badge)
+            ui.paint(canvas, { x - size.x * 0.5, y - size.y * 0.5 }, COLOR.text, badge)
         end)
     end
 end
@@ -2998,15 +3087,15 @@ local function draw_header(origin, width, height)
         canvas:add_rect_filled({ origin.x, origin.y + height - 1 }, { origin.x + width, origin.y + height },
             COLOR.red, 0, 0)
         ui.font(25, function()
-            canvas:add_text({ origin.x + ui.px(18), origin.y + ui.px(9) }, COLOR.text, "RE4 TRAINER")
+            ui.paint(canvas, { origin.x + ui.px(18), origin.y + ui.px(9) }, COLOR.text, "RE4 TRAINER")
         end)
         ui.font(14, function()
-            canvas:add_text({ origin.x + ui.px(19), origin.y + ui.px(39) }, COLOR.gold, "Resident Evil 4")
+            ui.paint(canvas, { origin.x + ui.px(19), origin.y + ui.px(39) }, COLOR.gold, "Resident Evil 4")
             local bar_w = ui.px(200)
             local x = origin.x + width - bar_w - ui.px(56)
             ui.fit(status, width - ui.px(240), function()
-                local text_w = imgui.calc_text_size(status).x
-                canvas:add_text({ x + bar_w - text_w, origin.y + ui.px(16) }, health and COLOR.text or COLOR.dim, status)
+                local text_w = ui.size(status).x
+                ui.paint(canvas, { x + bar_w - text_w, origin.y + ui.px(16) }, health and COLOR.text or COLOR.dim, status)
             end, 14)
             if health then
                 local share = view.max_health > 0 and health / view.max_health or 0
@@ -3021,14 +3110,14 @@ local function draw_header(origin, width, height)
     imgui.set_cursor_screen_pos({ origin.x + width - ui.px(40), origin.y + ui.px(16) })
     if imgui.button("X##close", { ui.px(28), ui.px(28) }) then cfg.show_window = false save_cfg() end
     if imgui.is_item_hovered() then
-        imgui.set_tooltip(tr("Close. To reopen: Script Generated UI, RE4 Trainer."))
+        imgui.set_tooltip(lang.visual(tr("Close. To reopen: Script Generated UI, RE4 Trainer.")))
     end
 end
 
 local function draw_window()
     local origin, size = imgui.get_window_pos(), imgui.get_window_size()
     local header, footer, side = ui.px(62), ui.px(30), ui.px(170)
-    for _, page in ipairs(PAGES) do side = math.max(side, imgui.calc_text_size(tr(page[1])).x + ui.px(52)) end
+    for _, page in ipairs(PAGES) do side = math.max(side, ui.size(tr(page[1])).x + ui.px(52)) end
     side = math.min(side, ui.px(230))
     local body = math.max(size.y - header - footer, 50)
     local canvas = ui.canvas()
@@ -3062,7 +3151,7 @@ local function draw_window()
     if last_message or not last_error then
         ui.dot(last_message and COLOR.gold or COLOR.off, last_message or "Ready", last_error and room * 0.5 or room)
         if last_error then
-            room = room - math.min(room * 0.5, imgui.calc_text_size(tr(last_message or "Ready")).x) - ui.px(24)
+            room = room - math.min(room * 0.5, ui.size(tr(last_message or "Ready")).x) - ui.px(24)
             imgui.same_line()
         end
     end
@@ -3072,8 +3161,8 @@ end
 -- Its own window, shown together with REFramework's.
 re.on_frame(function()
     if not cfg.show_window or not reframework:is_drawing_ui() then return end
-    guarded("window", function()
-        ui.scale = imgui.calc_text_size("A").y / 16.0
+    guarded("window", lang.with_font, function()
+        ui.scale = ui.size("A").y / 16.0
         ui.styled(function()
             local screen = imgui.get_display_size()
             local width, height = math.min(ui.px(780), screen.x), math.min(ui.px(700), screen.y)
@@ -3095,8 +3184,10 @@ end)
 
 re.on_draw_ui(function()
     if not imgui.tree_node("RE4 Trainer") then return end
-    local changed, v = imgui.checkbox(lang.label("Show the trainer window"), cfg.show_window)
-    if changed then cfg.show_window = v save_cfg() end
+    guarded("menu", lang.with_font, function()
+        local changed, v = imgui.checkbox(lang.label("Show the trainer window"), cfg.show_window)
+        if changed then cfg.show_window = v save_cfg() end
+    end)
     imgui.tree_pop()
 end)
 

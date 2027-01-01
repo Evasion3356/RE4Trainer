@@ -41,10 +41,12 @@ source = re.sub(r'"\s*\.\.\s*"', "", SCRIPT.read_text(encoding="utf-8"))
 literals = {s.partition("##")[0] for s in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source)}
 shown = {s for s in lua.globals().SEEN or () if s in literals and re.search("[A-Za-z]{2}", s)} - {"XL", "XXL", "%.2fx"}
 languages = re.findall(r'\{ "(\w+)", "([^"]+)" \}', re.search(r"LIST = \{(.*?)\n    OF_GAME", source, re.S)[1])[1:]
-shown -= {name for _, name in languages}
+shown -= {name for _, name in languages}  # "Arabic" is in ar.lua: the font for the other languages cannot show it
 placeholders = lambda s: re.findall(r"%[-+ 0#]*[\d.]*[a-zA-Z]", s)
 # The font in REFramework has all characters of these encodings, except for JIS level 2 kanji.
 in_font = lambda s: all(any(c.encode(e, "ignore") for e in ("gb2312", "big5", "cp1252", "cp1250", "cp1251", "euc_kr", "euc_jp")) for c in s)
+# Arabic has its own font, made for these. What lang.visual does to them is checked in test_trainer.lua.
+in_arabic_font = lambda s: all(c < "\u017f" or "\u0621" <= c <= "\u065f" or c in "،؛؟" for c in s)
 files = {path.stem for path in (SCRIPT.with_suffix("") / "lang").glob("*.lua")}
 if files != {code for code, _ in languages} - {"en"}:
     print("languages in the menu and files differ:", sorted(files ^ {code for code, _ in languages} - {"en"}))
@@ -57,7 +59,7 @@ for code in sorted(files):
         "not in the script": sorted(set(texts) - literals),
         "different placeholders": [s for s, t in texts.items() if s != " percent" and placeholders(s) != placeholders(t)],
         "stray %": [s for s, t in texts.items() if "%" in re.sub(r"%[-+ 0#]*[\d.]*[a-zA-Z]", "", t)],
-        "characters without a glyph": [t for t in texts.values() if not in_font(t)],
+        "characters without a glyph": [t for t in texts.values() if not (in_arabic_font if code == "ar" else in_font)(t)],
     }
     problems = {k: v for k, v in problems.items() if v}
     if args.unseen:
