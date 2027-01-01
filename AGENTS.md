@@ -105,12 +105,12 @@ stay unconfirmed.
 
 ## Releasing
 
-There is no Nexus page yet. The workflows are those of RE7Trainer; while `NEXUS_PAGE_ID` in `release.yml` is empty, it only
-makes a GitHub release. After the first upload by hand, put the page number and the two ids there, and add the `NEXUS_API_KEY` secret.
+Nexus page: https://www.nexusmods.com/residentevil42023/mods/8770 (game id 5195). Its ids are in `release.yml`. The workflows are those of RE7Trainer. The Nexus step needs the
+`NEXUS_API_KEY` repo secret, and a tag push skips the upload when Nexus already shows that version. 1.0.0 was uploaded by hand.
 
 1. Put the version and date in `CHANGELOG.md` (`## X.Y.Z — YYYY-MM-DD`, newest first). Keep `nexus_description.bbcode` in step with the README.
 2. Run the tests with `--sdk` and `--exe`; GitHub can only run the mock ones.
-3. Commit, then push a tag named exactly the version. Only when the user asks for a release.
+3. Commit, then push a tag named exactly the version: this publishes on GitHub and Nexus. Only when the user asks for a release.
 
 ## Testing in the running game
 

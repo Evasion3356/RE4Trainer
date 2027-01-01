@@ -1,5 +1,5 @@
 # Builds the release zip, publishes it as a GitHub release and uploads it to
-# Nexus Mods. There is no Nexus page yet: while NEXUS_PAGE_ID is empty, the Nexus steps are skipped.
+# Nexus Mods.
 #
 # Runs when a version tag (e.g. 1.0.0) is pushed, or by hand from the Actions
 # tab ("Run workflow") for a tag that already exists. Steps: run the tests, build
@@ -38,9 +38,9 @@ env:
   PROJECT: RE4Trainer
   CHANGELOG: CHANGELOG.md
   NEXUS_GAME: residentevil42023
-  NEXUS_PAGE_ID: ''
-  NEXUS_MOD_ID: ''
-  NEXUS_FILE_ID: ''
+  NEXUS_PAGE_ID: '8770'
+  NEXUS_MOD_ID: '22312355111490'
+  NEXUS_FILE_ID: '8783307'
 
 jobs:
   release:
