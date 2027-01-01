@@ -208,7 +208,7 @@ return {
     ["Healing"] = "回復",
     ["Materials"] = "素材",
     ["Knives"] = "ナイフ",
-    ["Thrown"] = "投擲武器",
+    ["Throwables"] = "投擲武器",
     ["Weapon parts"] = "武器パーツ",
     ["Treasures"] = "財宝",
     ["Treasures to fill"] = "宝石をはめる財宝",

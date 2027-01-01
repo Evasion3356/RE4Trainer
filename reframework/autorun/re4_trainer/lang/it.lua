@@ -208,7 +208,7 @@ return {
     ["Healing"] = "Cure",
     ["Materials"] = "Materiali",
     ["Knives"] = "Coltelli",
-    ["Thrown"] = "Da lancio",
+    ["Throwables"] = "Da lancio",
     ["Weapon parts"] = "Parti per armi",
     ["Treasures"] = "Tesori",
     ["Treasures to fill"] = "Tesori da incastonare",

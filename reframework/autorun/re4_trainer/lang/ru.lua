@@ -208,7 +208,7 @@ return {
     ["Healing"] = "Лекарства",
     ["Materials"] = "Материалы",
     ["Knives"] = "Ножи",
-    ["Thrown"] = "Метательное",
+    ["Throwables"] = "Метательное",
     ["Weapon parts"] = "Оружейные детали",
     ["Treasures"] = "Сокровища",
     ["Treasures to fill"] = "Сокровища для вставок",

@@ -4,6 +4,7 @@
 -- Stricter than the game: unknown methods and fields raise, there they are silently nil.
 local hooks, cbs, saved, ptr = {}, {}, nil, {}
 local KEYS, CLICK, CHECK, SLIDE, PICK, NAV, ERR = {}, {}, {}, {}, {}, nil, nil
+PICKED = {} -- the entry each list shows
 local labels = {}
 
 local function eq(a, b, w)
@@ -349,7 +350,7 @@ imgui = {
     checkbox = function(l, v) assert(type(v) == "boolean", l) labels[l] = true return changed(CHECK, l, v) end,
     slider_float = function(l, v) assert(math.type(v) == "float", l) return changed(SLIDE, l, v) end,
     slider_int = function(l, v) assert(math.type(v) == "integer", l) labels[l] = true return changed(SLIDE, l, v) end,
-    combo = function(l, v, t) assert(t[v], l .. " index") labels[l] = t return changed(PICK, l, v) end,
+    combo = function(l, v, t) assert(t[v], l .. " index") labels[l] = t PICKED[l] = v return changed(PICK, l, v) end,
     color_edit3 = function(l, v) return changed(PICK, l, v) end,
     is_item_hovered = function() return HOVER end, set_tooltip = function(s) assert(type(s) == "string") TIPS[s] = true end,
     open_popup = function(id) POPUP = id end, begin_popup = function(id) if id == POPUP then depth = depth + 1 return true end return false end,
@@ -625,7 +626,7 @@ local function closes(kind) local p = obj("close param", { OpenType = kind }) fi
 eq(closes(4), 0, "gives the camera back") eq(closes(4), 4, "a real typewriter does it itself") click("Open typewriter (save)") eq(closes(1), 1, "other closings as they are") clean("typewriter: no errors")
 
 ---------------------------------------------------------------- items and money
-tick() ui() eq(table.concat(labels["##Category"], "|"), "Ammo|Healing|Weapons|Knives|Thrown|Treasures|Tokens|Keychains|Key items", "categories")
+tick() ui() eq(table.concat(labels["##Category"], "|"), "Ammo|Healing|Key items|Keychains|Knives|Throwables|Tokens|Treasures|Weapons", "categories")
 local function items_shown(label)
     CLICK = { ["##Item"] = true, [label .. "##Item"] = true } ui() CLICK = {} MENU, TIPS, HOVER = {}, {}, true ui() HOVER = false
     local shown = table.concat(MENU, "|") POPUP = nil return shown
@@ -633,15 +634,15 @@ end
 eq(items_shown("Handgun Ammo"), "Handgun Ammo", "item names") eq(TIPS["Common [button] ammo."], true, "the game's description") local one_row = LIST_H
 SLIDE = { ["##count"] = 70 } ui() SLIDE = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "100x50,100x20", "stack by stack")
 GIVEN, ROOM = {}, 60 click("Add to inventory") eq(table.concat(GIVEN, ","), "100x50", "stops when full") GIVEN, ROOM = {}, 1000
-PICK = { ["##Category"] = 3 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "500x1", "one gun")
-PICK = { ["##Category"] = 6 } ui() PICK = {} ui() eq(items_shown("Ruby (1)"), "Ruby (1)|Ruby (2)", "same names told apart") eq(LIST_H, 2 * one_row, "the list is as high as its entries")
+PICK = { ["##Category"] = 9 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "500x1", "one gun")
+PICK = { ["##Category"] = 8 } ui() PICK = {} ui() eq(items_shown("Ruby (1)"), "Ruby (1)|Ruby (2)", "same names told apart") eq(LIST_H, 2 * one_row, "the list is as high as its entries")
 click("Fill##case1") eq(ammo.f.count, 50, "fill stack") ammo.f.count = 7 tick() click("+10##case1") eq(ammo.f.count, 17, "+10")
 GIVEN = {} PICK = { ["##Category"] = 7 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "50x70", "tokens in any number")
-GIVEN = {} PICK = { ["##Category"] = 8 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "1400x1", "keychain") GIVEN = {}
+GIVEN = {} PICK = { ["##Category"] = 4 } ui() PICK = {} click("Add to inventory") eq(table.concat(GIVEN, ","), "1400x1", "keychain") GIVEN = {}
 OWNED[1400] = true click("Add all") eq(table.concat(GIVEN, ","), "1401x1,1402x1", "add all: only the missing ones") GIVEN = {}
 FITTED[1401] = true click("Add all") eq(table.concat(GIVEN, ","), "1402x1", "nor one that is on the case") GIVEN = {}
 OWNED[1402] = true click("Add all") eq(#GIVEN, 0, "nothing missing") OWNED[1402] = nil ROOM = 0 click("Add all") eq(#GIVEN, 0, "no room") ROOM = 1000
-PICK = { ["##Category"] = 7 } ui() PICK = {} ui() eq(labels["Add all"], nil, "only for keychains and case designs") PICK = { ["##Category"] = 8 } ui() PICK = {}
+PICK = { ["##Category"] = 7 } ui() PICK = {} ui() eq(labels["Add all"], nil, "only for keychains and case designs") PICK = { ["##Category"] = 4 } ui() PICK = {}
 local function charm_tip(effect, value, want)
     EFFECT, EFFECT_VALUE = effect, value click("Read the item list again") ui() items_shown(NAMES[1400]) eq(TIPS[want], true, "keychain: " .. want)
 end
@@ -791,6 +792,9 @@ do
     eq(text:find("移动速度会影响你的所有动作，包括装填和小刀攻击。", 1, true) ~= nil, true, "language: wrapped without losing anything")
     PICK = { ["##Language"] = 2 } ui() PICK = {} eq(saved.language, "en", "language: saved") eq(shown("Heal"), true, "language: English picked")
     PICK = { ["##Language"] = 15 } ui() PICK = {} getmetatable(package.loaded["re4_trainer.lang.zh_tw"]).__index = dofile((SCRIPT:gsub("%.lua$", "/lang/zh_tw.lua"))) eq(shown("回復生命值##Heal"), true, "language: Traditional Chinese picked")
+    PICK = { ["##Category"] = 9 } ui() PICK = { ["##Language"] = 5 } ui() PICK = {} tick() ui() ui()
+    eq(table.concat(labels["##Category"], "|"), "Heilung|Jetons|Messer|Munition|Schätze|Talismane|Waffen|Wichtige Objekte|Wurfwaffen", "language: categories sorted by their names")
+    eq(PICKED["##Category"], 7, "language: weapons still picked, ninth in Chinese")
     PICK = { ["##Language"] = 9 } ui() PICK = {} eq(shown("Heal"), true, "language: English when its file is damaged")
     eq(ERR and ERR:find("damaged file", 1, true) ~= nil, true, "language: damaged file reported") ERR = nil
     PICK = { ["##Language"] = 1 } ui() PICK = {} LANGUAGE = 21

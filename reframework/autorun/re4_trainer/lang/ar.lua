@@ -208,7 +208,7 @@ return {
     ["Healing"] = "استعادة الصحة",
     ["Materials"] = "المواد",
     ["Knives"] = "السكاكين",
-    ["Thrown"] = "أسلحة الرمي",
+    ["Throwables"] = "أسلحة الرمي",
     ["Weapon parts"] = "أجزاء الأسلحة",
     ["Treasures"] = "الكنوز",
     ["Treasures to fill"] = "كنوز للترصيع",

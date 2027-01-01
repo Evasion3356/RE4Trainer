@@ -208,7 +208,7 @@ return {
     ["Healing"] = "회복",
     ["Materials"] = "재료",
     ["Knives"] = "나이프",
-    ["Thrown"] = "투척 무기",
+    ["Throwables"] = "투척 무기",
     ["Weapon parts"] = "무기 부품",
     ["Treasures"] = "보물",
     ["Treasures to fill"] = "보석을 끼우는 보물",

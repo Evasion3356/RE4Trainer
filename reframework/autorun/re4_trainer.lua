@@ -1170,11 +1170,24 @@ function gun_stats.read()
 end
 
 ---------------------------------------------------------------- items
-local ITEM_TYPES = { -- chainsaw.ItemType, name, in the order of the menu
-    { 1, "Ammo" }, { 2, "Healing" }, { 4, "Materials" }, { GUN, "Weapons" }, { MELEE, "Knives" }, { 7, "Thrown" },
-    { 3, "Weapon parts" }, { 9, "Treasures" }, { 10, "Treasures to fill" }, { "token", "Tokens" }, { "charm", "Keychains" },
-    { "case", "Case designs" }, { 8, "Armor" }, { 14, "Unique" }, { 0, "Key items" },
+local ITEM_TYPES = { -- chainsaw.ItemType, name. The menu sorts them by name.
+    { 1, "Ammo" }, { 8, "Armor" }, { "case", "Case designs" }, { 2, "Healing" }, { 0, "Key items" }, { "charm", "Keychains" },
+    { MELEE, "Knives" }, { 4, "Materials" }, { 7, "Throwables" }, { "token", "Tokens" }, { 9, "Treasures" },
+    { 10, "Treasures to fill" }, { 14, "Unique" }, { 3, "Weapon parts" }, { GUN, "Weapons" },
 }
+local types_sorted = nil -- the language they are sorted for
+local function sort_item_types()
+    if types_sorted == lang.active then return end
+    types_sorted = lang.active
+    -- Japanese and Chinese have no simple order by character, so they keep the English one.
+    local english = types_sorted == "ja" or types_sorted == "zh_cn" or types_sorted == "zh_tw"
+    local function key(c)
+        local name = (english and c[2] or tr(c[2])):lower()
+        for letter, plain in pairs({ ["É"] = "e", ["Ú"] = "u", ["ä"] = "a", ["أ"] = "ا" }) do name = name:gsub(letter, plain) end
+        return name
+    end
+    table.sort(ITEM_TYPES, function(a, b) return key(a) < key(b) end)
+end
 -- The game counts these as unique or key items.
 local SUBTYPES = { { "isToken", "token" }, { "isCharm", "charm" }, { "isAttacheCaseSkin", "case" } }
 local ONE_ONLY = { [0] = true, [GUN] = true, [MELEE] = true, [3] = true, [8] = true, [10] = true, [14] = true, charm = true, case = true }
@@ -2866,19 +2879,22 @@ local item_kind, item_index, item_count = 1, 1, 10
 local function page_items()
     ui.card("Add items", function()
         if not catalog then ui.note("Load a save first.") return end
-        local labels, lists = {}, {}
+        sort_item_types()
+        local labels, lists, kinds, at = {}, {}, {}, 1
         for _, c in ipairs(ITEM_TYPES) do
             if catalog[c[1]] then
+                kinds[#kinds + 1] = c[1]
+                if c[1] == item_kind then at = #kinds end
                 labels[#labels + 1] = c[2]
                 lists[#lists + 1] = catalog[c[1]]
             end
         end
         if #lists == 0 then ui.note("The game lists no items here.") return end
-        item_kind = math.min(item_kind, #lists)
-        local changed, i = ui.combo("Category", item_kind, labels)
-        if changed then item_kind, item_index = i, 1 end
-        item_index = ui.picker("Item", math.min(item_index, #lists[item_kind]), lists[item_kind])
-        local entry = lists[item_kind][item_index]
+        local changed, i = ui.combo("Category", at, labels)
+        if changed then at, item_index = i, 1 end
+        item_kind = kinds[at]
+        item_index = ui.picker("Item", math.min(item_index, #lists[at]), lists[at])
+        local entry = lists[at][item_index]
         if not ONE_ONLY[entry.type] then
             ui.field("Count", ui.px(90))
             imgui.set_next_item_width(ui.avail())
@@ -2888,7 +2904,7 @@ local function page_items()
         local count = item_count
         ui.main_button("Add to inventory", function() add_item(entry, count) end)
         if entry.type == "charm" or entry.type == "case" then
-            local list = lists[item_kind]
+            local list = lists[at]
             ui.buttons({ { "Add all", function() add_missing(list) end, "One of each that you do not have." } })
         end
         ui.buttons({ { "Read the item list again", build_catalog } })
