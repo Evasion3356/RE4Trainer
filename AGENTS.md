@@ -67,6 +67,9 @@ Write down here what the user confirms in play, with the date.
   `HitPoint.Invincible` (`requestInvinsible`: grabs, ladders, elevators) makes `updateDamage` drop the hit, `NoDamage` makes `addDamage` do nothing: skipped for every kind.
   With only `NoDeath` checked, the user still saw the aimbot on one that took 13 shots (2027-01-01). Measured after that on a Chainsaw Ganado:
   663 damage, then 16 bullets with 0 for 1.7 s, then 663 again, and none of the four flags set.
+- Fake deaths: a Ganado that is to get up again gets full health from the deadly hit (`Ch1c0HeadUpdaterCommon.executeRevival`), and while `CurrentRevivalState` is 2 (`RevivalFakeDead`),
+  `onHitDamageCheck` sets the damage of every hit to 0, after `calcInfo`. Measured on 2027-01-01: 513 health, hit for 567, then 1080 of 1080 through four more hits, then normal again; no flag
+  of `HitPoint` set and `MotionDamageRate` 1. The state itself was not recorded then. `silent.fakes_death` goes by it. With parasites A and B, `Invincible` is set instead (`parasiteCheck`).
 - Damage by animation: `EnemyBodyHitDriver.onCalculateDamage` multiplies by `EnemyBodyUpdater.MotionDamageRate`, which animations (`EnemyDamageRateTrack`) set every frame with `setRate`,
   0 for no damage, and which is reset to 1 in between. So `silent.no_damage` goes by what `setRate` set in the last 0.15 s. Not confirmed yet that this was the 0 measured.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,

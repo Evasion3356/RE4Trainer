@@ -2,7 +2,7 @@
 
 ## 1.1.1 — unreleased
 
-- The aimbot, silent aim and triggerbot leave enemies alone while they cannot be hurt or killed, which the game does during some animations. They only bled. Bosses are still targeted until they have no health left to take.
+- The aimbot, silent aim and triggerbot leave enemies alone while they cannot be hurt or killed, which the game does during some animations, and with Ganados that fake their death and get up again. They only bled. Bosses are still targeted until they have no health left to take.
 - With the menu in Arabic, all names in the list of languages can be read.
 
 ## 1.1.0 — 2027-01-01

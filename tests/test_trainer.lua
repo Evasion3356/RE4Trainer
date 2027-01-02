@@ -182,6 +182,9 @@ local enemy_head = at("enemy head", v3(0, 0, -5))
 local ganado = context("ganado", 200000, enemy_hp, enemy_go, enemy_head, NIL)
 local motion_rate = obj("rate", { rate = 1.0 }) motion_rate.m.get_DamageRate = function() return motion_rate.f.rate end
 ganado.m.get_BodyUpdater = obj("enemy body updater", {}, { get_MotionDamageRate = motion_rate }, { ["chainsaw.EnemyBodyUpdater"] = true })
+local ganado_head = obj("enemy head updater", { revival = 0 }, {}, { ["chainsaw.Ch1c0HeadUpdaterCommon"] = true })
+ganado_head.m.get_CurrentRevivalState = function() return ganado_head.f.revival end
+ganado.m.get_HeadUpdater = ganado_head
 local chicken = context("chicken", 81000, hitpoint(1, 1), (at("chicken", v3(0, 0, -4))), NIL, NIL)
 local view_camera = obj("chainsaw.PlayerCameraController", { yaw = 0.5, pitch = 0.0 })
 view_camera.m.get_Yaw = function() return view_camera.f.yaw end
@@ -729,6 +732,10 @@ do -- enemies that cannot die right now
     eq(aims(), true, "aimbot: before the animation") animate(0.0) eq(fires(), false, "trigger: animation without damage") eq(aims(), false, "aimbot: animation without damage")
     now = now + 0.2 eq(aims(), true, "aimbot: animation over") animate(0.0) eq(aims(), false, "aimbot: and again") os.clock = clock
     animate(0.5) eq(fires(), true, "trigger: animation with less damage") eq(aims(), true, "aimbot: animation with less damage") animate(1.0)
+    for state = 1, 4 do
+        ganado_head.f.revival = state eq(fires(), state ~= 2, "trigger: revival state " .. state) eq(aims(), state ~= 2, "aimbot: revival state " .. state)
+    end
+    ganado_head.f.revival = 0
     set("Silent aim", true) enemy_hp.f.no_death = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.no_death = nil
     eq(fires(), true, "silent trigger: can die again") set("Silent aim", false) set("Triggerbot", false) aims() clean("cannot die: no errors")
 end

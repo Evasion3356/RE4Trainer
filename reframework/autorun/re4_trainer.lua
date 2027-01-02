@@ -1559,6 +1559,13 @@ function silent.no_damage(t)
     return rate and (silent.rates[rate:get_address()] or 0) > os.clock()
 end
 
+-- Some Ganados only fake their death: the deadly hit gives them full health back, and until they get up again, the game
+-- takes all damage out of every hit. None of the flags of their health tells.
+function silent.fakes_death(t)
+    local head = t.ctx:call("get_HeadUpdater")
+    return head ~= nil and is_a(head, "chainsaw.Ch1c0HeadUpdaterCommon") and head:call("get_CurrentRevivalState") == 2 -- RevivalFakeDead
+end
+
 -- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game. During some animations the game does not let it die: it
 -- bleeds and keeps 1 health. Ordinary enemies are left alone for that time. Bosses can be like that for a
 -- whole phase, so for them, and for kinds not known here, only once there is no health left to take.
@@ -1568,7 +1575,7 @@ silent.PARASITES = { [200012] = true, [200014] = true } -- Regenerador, Iron Mai
 function silent.can_hurt(t)
     if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") then return false end
     if silent.PARASITES[t.kind] then return true end
-    if silent.no_damage(t) then return false end
+    if silent.no_damage(t) or silent.fakes_death(t) then return false end
     if not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
     return not silent.ORDINARY[t.kind] and t.hp:call("get_CurrentHitPoint") > 1
 end
