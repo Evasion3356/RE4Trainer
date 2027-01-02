@@ -69,7 +69,11 @@ Write down here what the user confirms in play, with the date.
   663 damage, then 16 bullets with 0 for 1.7 s, then 663 again, and none of the four flags set.
 - Fake deaths: a Ganado that is to get up again gets full health from the deadly hit (`Ch1c0HeadUpdaterCommon.executeRevival`), and while `CurrentRevivalState` is 2 (`RevivalFakeDead`),
   `onHitDamageCheck` sets the damage of every hit to 0, after `calcInfo`. Measured on 2027-01-01: 513 health, hit for 567, then 1080 of 1080 through four more hits, then normal again; no flag
-  of `HitPoint` set and `MotionDamageRate` 1. The state itself was not recorded then. `silent.fakes_death` goes by it. With parasites A and B, `Invincible` is set instead (`parasiteCheck`).
+  of `HitPoint` set and `MotionDamageRate` 1. The state itself was not recorded then. `silent.unhurt` goes by it. With parasites A and B, `Invincible` is set instead (`parasiteCheck`).
+- All enemy classes were searched for this on 2027-01-01 (writes of 0 to `DamageInfo.Damage`, of full health to `HitPoint`, of its flags). Read in the code, not seen in play. Skipped by `silent.unhurt`:
+  Mendez before his fight (`Ch1b5z1`, always 0), Krauser leaving, mutated Krauser in two actions; by `silent.spared`, for every kind: `EnemySpawnParam.isConditionEnableNoDamageCtrlFlag` (story).
+  Left out: Armadura posing as a suit (`RoleMode`, 0 damage in some cases; its parasite also comes at low health, with health set to 1), Regenerador (`FakeDead`, `Transforming` refills health; never skipped), and
+  0 by what was hit or used: iron parts (Ganado, Garrador), Verdugo, El Gigante, `Ch4d7z0`. The Chainsaw Ganado (`Ch1d1z1`) has no such code of its own, so its 0 comes from `onCalculateDamage`.
 - Damage by animation: `EnemyBodyHitDriver.onCalculateDamage` multiplies by `EnemyBodyUpdater.MotionDamageRate`, which animations (`EnemyDamageRateTrack`) set every frame with `setRate`,
   0 for no damage, and which is reset to 1 in between. So `silent.no_damage` goes by what `setRate` set in the last 0.15 s. Not confirmed yet that this was the 0 measured.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,

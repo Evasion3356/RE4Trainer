@@ -1559,11 +1559,31 @@ function silent.no_damage(t)
     return rate and (silent.rates[rate:get_address()] or 0) > os.clock()
 end
 
--- Some Ganados only fake their death: the deadly hit gives them full health back, and until they get up again, the game
--- takes all damage out of every hit. None of the flags of their health tells.
-function silent.fakes_death(t)
+-- States in which the code of a kind takes all damage out of every hit. None of the flags of its health tells.
+silent.UNHURT = {
+    -- Some Ganados only fake their death: the deadly hit gives them full health back, until they get up again.
+    { "chainsaw.Ch1c0HeadUpdaterCommon", function(head) return head:call("get_CurrentRevivalState") == 2 end }, -- RevivalFakeDead
+    { "chainsaw.Ch1b5z1HeadUpdater", function() return true end }, -- Mendez before his fight
+    { "chainsaw.Ch1b7z0HeadUpdater", function(head) -- Krauser, when he leaves
+        return head:call("get__ExitModeState") ~= 0 or head:call("get__LastGranadeThrow")
+    end },
+    { "chainsaw.Ch1f7z0HeadUpdater", function(head, t) -- Krauser, mutated: JumpHide, FallAttack
+        local action = head:call("get_CurrentAction")
+        return action == 2310969366 or (action == 1207400636 and not t.ctx:call("isThinkType2"))
+    end },
+}
+function silent.unhurt(t)
     local head = t.ctx:call("get_HeadUpdater")
-    return head ~= nil and is_a(head, "chainsaw.Ch1c0HeadUpdaterCommon") and head:call("get_CurrentRevivalState") == 2 -- RevivalFakeDead
+    for _, kind in ipairs(head and silent.UNHURT or {}) do
+        if is_a(head, kind[1]) then return kind[2](head, t) end
+    end
+    return false
+end
+
+-- The story can keep any enemy from being hurt until something has happened.
+function silent.spared(t)
+    local spawn = t.ctx:call("get_CharacterSpawnParam")
+    return spawn ~= nil and is_a(spawn, "chainsaw.EnemySpawnParam") and spawn:call("isConditionEnableNoDamageCtrlFlag")
 end
 
 -- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game. During some animations the game does not let it die: it
@@ -1573,9 +1593,9 @@ silent.ORDINARY = { [200000] = true, [200001] = true, [200002] = true, [200003] 
     [200008] = true, [200009] = true, [200010] = true, [200016] = true }
 silent.PARASITES = { [200012] = true, [200014] = true } -- Regenerador, Iron Maiden: their parasites must be shot
 function silent.can_hurt(t)
-    if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") then return false end
+    if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") or silent.spared(t) then return false end
     if silent.PARASITES[t.kind] then return true end
-    if silent.no_damage(t) or silent.fakes_death(t) then return false end
+    if silent.no_damage(t) or silent.unhurt(t) then return false end
     if not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
     return not silent.ORDINARY[t.kind] and t.hp:call("get_CurrentHitPoint") > 1
 end

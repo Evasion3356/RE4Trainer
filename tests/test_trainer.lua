@@ -185,6 +185,9 @@ ganado.m.get_BodyUpdater = obj("enemy body updater", {}, { get_MotionDamageRate 
 local ganado_head = obj("enemy head updater", { revival = 0 }, {}, { ["chainsaw.Ch1c0HeadUpdaterCommon"] = true })
 ganado_head.m.get_CurrentRevivalState = function() return ganado_head.f.revival end
 ganado.m.get_HeadUpdater = ganado_head
+local ganado_spawn = obj("spawn param", { spared = false }, {}, { ["chainsaw.EnemySpawnParam"] = true })
+ganado_spawn.m.isConditionEnableNoDamageCtrlFlag = function() return ganado_spawn.f.spared end
+ganado.m.get_CharacterSpawnParam = ganado_spawn
 local chicken = context("chicken", 81000, hitpoint(1, 1), (at("chicken", v3(0, 0, -4))), NIL, NIL)
 local view_camera = obj("chainsaw.PlayerCameraController", { yaw = 0.5, pitch = 0.0 })
 view_camera.m.get_Yaw = function() return view_camera.f.yaw end
@@ -736,6 +739,20 @@ do -- enemies that cannot die right now
         ganado_head.f.revival = state eq(fires(), state ~= 2, "trigger: revival state " .. state) eq(aims(), state ~= 2, "aimbot: revival state " .. state)
     end
     ganado_head.f.revival = 0
+    ganado_spawn.f.spared = true eq(fires(), false, "trigger: spared by the story") eq(aims(), false, "aimbot: spared by the story") ganado_spawn.f.spared = false
+    local function as(class, methods, want, what)
+        ganado.m.get_HeadUpdater = obj(class, {}, methods, { ["chainsaw." .. class] = true })
+        eq(fires(), want, "trigger: " .. what) eq(aims(), want, "aimbot: " .. what)
+    end
+    as("Ch1b5z1HeadUpdater", {}, false, "Mendez before his fight")
+    as("Ch1b7z0HeadUpdater", { get__ExitModeState = 0, get__LastGranadeThrow = false }, true, "Krauser")
+    as("Ch1b7z0HeadUpdater", { get__ExitModeState = 1, get__LastGranadeThrow = false }, false, "Krauser leaves")
+    as("Ch1b7z0HeadUpdater", { get__ExitModeState = 0, get__LastGranadeThrow = true }, false, "Krauser's last grenade")
+    as("Ch1f7z0HeadUpdater", { get_CurrentAction = 1 }, true, "mutated Krauser")
+    as("Ch1f7z0HeadUpdater", { get_CurrentAction = 2310969366 }, false, "mutated Krauser hides")
+    ganado.m.isThinkType2 = false as("Ch1f7z0HeadUpdater", { get_CurrentAction = 1207400636 }, false, "mutated Krauser falls")
+    ganado.m.isThinkType2 = true as("Ch1f7z0HeadUpdater", { get_CurrentAction = 1207400636 }, true, "mutated Krauser falls, later phase")
+    ganado.m.get_HeadUpdater = ganado_head
     set("Silent aim", true) enemy_hp.f.no_death = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.no_death = nil
     eq(fires(), true, "silent trigger: can die again") set("Silent aim", false) set("Triggerbot", false) aims() clean("cannot die: no errors")
 end
