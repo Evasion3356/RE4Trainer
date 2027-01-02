@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 — unreleased
+
+- Fixed: the aimbot, silent aim and triggerbot ignored every Ganado that was going to grow a parasite, for as long as it lived. New in 1.1.1.
+
 ## 1.1.1 — 2027-01-01
 
 - The aimbot, silent aim and triggerbot leave enemies alone while they cannot be hurt or killed, which the game does during some animations, and with Ganados that fake their death and get up again. They only bled. The same for some bosses in scenes where nothing hurts them. Bosses are still targeted until they have no health left to take.

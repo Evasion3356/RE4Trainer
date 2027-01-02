@@ -63,7 +63,9 @@ Write down here what the user confirms in play, with the date.
 - Enemies that bleed but do not die: `HitPoint.addDamage` leaves 1 health while `NoDeath` is set, and resets to full with `Immortal`. Enemies get `NoDeath` from
   `CharacterBodyUpdater.requestNoDeath` in some animations (grabs, doors, jumps, terrain and role actions) until `cancelNoDeath`. Read in the code on 2027-01-01 after
   the user saw it with the aimbot; not measured in the game. One-hit kills do not get past it either.
-  Aimbot, silent aim and triggerbot skip them (`silent.can_hurt`), bosses with `NoDeath` only at 1 health, as e.g. Verdugo has the flag for a whole mode; Regenerador and Iron Maiden never.
+  Ganados that are to get a parasite (`parasiteState` 1, Wait) have `NoDeath` all their life, and the deadly hit brings the parasite out (`parasiteDamageCheck`). 1.1.1 skipped ordinary enemies with `NoDeath`, so the
+  aimbot ignored those for good (user, 2027-01-01; measured: 648 health, `NoDeath`, `parasiteState` 1, attacking). So `silent.can_hurt` skips for `NoDeath` only at 1 health, and never in that state.
+  Ordinary enemies with `Immortal` are skipped; Regenerador and Iron Maiden for neither.
   `HitPoint.Invincible` (`requestInvinsible`: grabs, ladders, elevators) makes `updateDamage` drop the hit, `NoDamage` makes `addDamage` do nothing: skipped for every kind.
   With only `NoDeath` checked, the user still saw the aimbot on one that took 13 shots (2027-01-01). Measured after that on a Chainsaw Ganado:
   663 damage, then 16 bullets with 0 for 1.7 s, then 663 again, and none of the four flags set.

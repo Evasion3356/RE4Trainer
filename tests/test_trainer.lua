@@ -182,7 +182,7 @@ local enemy_head = at("enemy head", v3(0, 0, -5))
 local ganado = context("ganado", 200000, enemy_hp, enemy_go, enemy_head, NIL)
 local motion_rate = obj("rate", { rate = 1.0 }) motion_rate.m.get_DamageRate = function() return motion_rate.f.rate end
 ganado.m.get_BodyUpdater = obj("enemy body updater", {}, { get_MotionDamageRate = motion_rate }, { ["chainsaw.EnemyBodyUpdater"] = true })
-local ganado_head = obj("enemy head updater", { revival = 0 }, {}, { ["chainsaw.Ch1c0HeadUpdaterCommon"] = true })
+local ganado_head = obj("enemy head updater", { revival = 0, parasiteState = 0 }, {}, { ["chainsaw.Ch1c0HeadUpdaterCommon"] = true })
 ganado_head.m.get_CurrentRevivalState = function() return ganado_head.f.revival end
 ganado.m.get_HeadUpdater = ganado_head
 local ganado_spawn = obj("spawn param", { spared = false }, {}, { ["chainsaw.EnemySpawnParam"] = true })
@@ -726,10 +726,18 @@ do -- enemies that cannot die right now
     local function fires() tick() tick() local a = presses() tick() return (a or presses()) ~= nil end
     local function aims() view_camera.f.pitch = 0.0 tick() tick() return view_camera.f.pitch > 0.0 end
     set("Triggerbot", true) eq(fires(), true, "trigger: can die") eq(aims(), true, "aimbot: can die")
-    for _, flag in ipairs { "no_death", "immortal", "invincible", "no_damage" } do
+    for _, flag in ipairs { "immortal", "invincible", "no_damage" } do
         enemy_hp.f[flag] = true eq(fires(), false, "trigger: cannot die, " .. flag) eq(aims(), false, "aimbot: cannot die, " .. flag)
         enemy_hp.f[flag] = nil eq(fires(), true, "trigger: can die again") eq(aims(), true, "aimbot: can die again")
     end
+    -- NoDeath: worth shooting until 1 health is left, and then still if the next hit brings a parasite out
+    local function no_death(hp, parasite, want, what)
+        enemy_hp.f.no_death, enemy_hp.f.now, ganado_head.f.parasiteState = true, hp, parasite
+        eq(fires(), want, "trigger: " .. what) eq(aims(), want, "aimbot: " .. what)
+        enemy_hp.f.no_death, enemy_hp.f.now, ganado_head.f.parasiteState = nil, 100, 0
+    end
+    no_death(100, 1, true, "waits for its parasite") no_death(1, 1, true, "waits for its parasite, 1 health")
+    no_death(100, 0, true, "cannot die, has health") no_death(1, 0, false, "cannot die, 1 health")
     local function animate(rate) motion_rate.f.rate = rate fire("chainsaw.EnemyBodyUpdater.EnemyMotionDamageRate.setRate", { 0, motion_rate }, gives(0)) end
     local clock, now = os.clock, os.clock() + 10 os.clock = function() now = now + 0.002 return now end
     eq(aims(), true, "aimbot: before the animation") animate(0.0) eq(fires(), false, "trigger: animation without damage") eq(aims(), false, "aimbot: animation without damage")
@@ -753,7 +761,7 @@ do -- enemies that cannot die right now
     ganado.m.isThinkType2 = false as("Ch1f7z0HeadUpdater", { get_CurrentAction = 1207400636 }, false, "mutated Krauser falls")
     ganado.m.isThinkType2 = true as("Ch1f7z0HeadUpdater", { get_CurrentAction = 1207400636 }, true, "mutated Krauser falls, later phase")
     ganado.m.get_HeadUpdater = ganado_head
-    set("Silent aim", true) enemy_hp.f.no_death = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.no_death = nil
+    set("Silent aim", true) enemy_hp.f.immortal = true eq(fires(), false, "silent trigger: cannot die") enemy_hp.f.immortal = nil
     eq(fires(), true, "silent trigger: can die again") set("Silent aim", false) set("Triggerbot", false) aims() clean("cannot die: no errors")
 end
 

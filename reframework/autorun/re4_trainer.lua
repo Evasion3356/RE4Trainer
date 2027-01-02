@@ -1586,9 +1586,10 @@ function silent.spared(t)
     return spawn ~= nil and is_a(spawn, "chainsaw.EnemySpawnParam") and spawn:call("isConditionEnableNoDamageCtrlFlag")
 end
 
--- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game. During some animations the game does not let it die: it
--- bleeds and keeps 1 health. Ordinary enemies are left alone for that time. Bosses can be like that for a
--- whole phase, so for them, and for kinds not known here, only once there is no health left to take.
+-- Whether shooting at a living enemy is of use. Hits on invincible ones are dropped by the game.
+-- NoDeath: it bleeds and keeps 1 health, so there is something to shoot at until then. Ganados that are to get a parasite have
+-- it all their life, and the deadly hit is what brings the parasite out.
+-- Immortal: gets full health back instead of dying. Ordinary enemies are left alone then, bosses not.
 silent.ORDINARY = { [200000] = true, [200001] = true, [200002] = true, [200003] = true, [200004] = true, [200005] = true,
     [200008] = true, [200009] = true, [200010] = true, [200016] = true }
 silent.PARASITES = { [200012] = true, [200014] = true } -- Regenerador, Iron Maiden: their parasites must be shot
@@ -1596,8 +1597,10 @@ function silent.can_hurt(t)
     if t.hp:call("get_Invincible") or t.hp:call("get_NoDamage") or silent.spared(t) then return false end
     if silent.PARASITES[t.kind] then return true end
     if silent.no_damage(t) or silent.unhurt(t) then return false end
-    if not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
-    return not silent.ORDINARY[t.kind] and t.hp:call("get_CurrentHitPoint") > 1
+    if t.hp:call("get_Immortal") and silent.ORDINARY[t.kind] then return false end
+    if t.hp:call("get_CurrentHitPoint") > 1 or not (t.hp:call("get_NoDeath") or t.hp:call("get_Immortal")) then return true end
+    local head = t.ctx:call("get_HeadUpdater")
+    return head ~= nil and is_a(head, "chainsaw.Ch1c0HeadUpdaterCommon") and head:get_field("parasiteState") == 1 -- Wait
 end
 
 -- The enemy a ray hit, as the key of its target.
