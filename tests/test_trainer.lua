@@ -691,23 +691,26 @@ enemy_hp.f.now = 0 eq(drawn("outline_rect"), 0, "dead: no box")
 local state, there = 0, true
 local trap_go = at("trap body", v3(0, 0, -8), { get_Draw = function() return there end })
 TRAPS["chainsaw.GmLegHoldTrap"] = { obj("trap", {}, { get_GameObject = trap_go, get_Routine = function() return state end }) }
-for _ = 1, 4 do tick() end eq(select(2, drawn("text")), "Bear trap  8 m", "ESP trap") eq(drawn("outline_rect"), 1, "trap box")
+for _ = 1, 5 do tick() end eq(select(2, drawn("text")), "Bear trap  8 m", "ESP trap") eq(drawn("outline_rect"), 1, "trap box")
 state = 3 eq(drawn("outline_rect"), 0, "closed trap") state = 4 eq(drawn("outline_rect"), 0, "hidden trap") state = 0
 there = false eq(drawn("outline_rect"), 0, "trap that is not there yet") there = true
 local function spare(z) return obj("trap", {}, { get_GameObject = at("spare", v3(0, -8, z)), get_Routine = 0 }) end
-local real = TRAPS["chainsaw.GmLegHoldTrap"][1] TRAPS["chainsaw.GmLegHoldTrap"] = { real, spare(-9), spare(-9) } for _ = 1, 4 do tick() end
-eq(drawn("outline_rect"), 1, "not those in store") TRAPS["chainsaw.GmLegHoldTrap"] = { real, spare(-9), spare(-7) } for _ = 1, 4 do tick() end
+local real = TRAPS["chainsaw.GmLegHoldTrap"][1] TRAPS["chainsaw.GmLegHoldTrap"] = { real, spare(-9), spare(-9) } for _ = 1, 5 do tick() end
+eq(drawn("outline_rect"), 1, "not those in store") TRAPS["chainsaw.GmLegHoldTrap"] = { real, spare(-9), spare(-7) } for _ = 1, 5 do tick() end
 eq(drawn("outline_rect"), 2, "but the one an enemy set up")
-set("Traps", false) eq(drawn("outline_rect"), 0, "traps off") set("Traps", true) TRAPS = {} for _ = 1, 4 do tick() end
+set("Traps", false) eq(drawn("outline_rect"), 0, "traps off") set("Traps", true) TRAPS = {} for _ = 1, 5 do tick() end
 eq(drawn("outline_rect"), 0, "no traps") 
 local whole = 0 TRAPS["chainsaw.GmBlueCoin"] = { obj("coin", {}, { get_GameObject = at("coin body", v3(0, 2, -6)), get_Routine = function() return whole end }) }
 local hit_box = obj("aabb", { minpos = v3(-0.1, 1.3, -6), maxpos = v3(0.1, 1.5, -6) })
 local hit_part = at("coin part", v3(0, 2, -6), { ["getComponent(System.Type)"] = obj("colliders", {}, { calculateBoundingAabb = function() return hit_box end }) })
 TRAPS["chainsaw.GmBlueCoin"][1].f._BreakObj = hit_part
-for _ = 1, 4 do tick() end eq(select(2, drawn("text")), "Medallion  6 m", "ESP medallion") local hanging = select(3, drawn("text", true))
+for _ = 1, 5 do tick() end eq(select(2, drawn("text")), "Medallion  6 m", "ESP medallion") local hanging = select(3, drawn("text", true))
 hit_box = nil assert(select(3, drawn("text", true)) ~= hanging, "where it hangs, not where it is fixed") eq(select(2, drawn("text")), "Medallion  6 m", "its mount if there is nothing to hit") whole = 1 eq(drawn("outline_rect"), 0, "shot medallion") whole = 0
 set("Traps", false) eq(drawn("outline_rect"), 1, "apart from traps") set("Traps", true) set("Medallions", false) eq(drawn("outline_rect"), 0, "medallions off")
-set("Medallions", true) TRAPS = {} for _ = 1, 4 do tick() end enemy_hp.f.now = 100 clean("marks: no errors")
+set("Medallions", true)
+TRAPS = { ["chainsaw.GmShootObj"] = { obj("cage", { _BreakObj = hit_part }, { get_GameObject = at("cage body", v3(0, 2, -7)), get_Routine = function() return whole end }) } }
+for _ = 1, 5 do tick() end eq(select(2, drawn("text")), "Hanging treasure  7 m", "ESP birdcage") whole = 2 eq(drawn("outline_rect"), 0, "shot birdcage") whole = 0
+set("Hanging treasure", false) eq(drawn("outline_rect"), 0, "hanging treasure off") set("Hanging treasure", true) TRAPS = {} for _ = 1, 5 do tick() end enemy_hp.f.now = 100 clean("marks: no errors")
 set("Aimbot", true) tick() eq(view_camera.f.pitch, 0.0, "aimbot waits for aiming")
 AIMING = true tick() tick() assert(view_camera.f.pitch > 0.0, "aims up") eq(view_camera.f.yaw, 0.5, "straight ahead")
 local UC = "chainsaw.PlayerHeadUpdater.updateCommand"

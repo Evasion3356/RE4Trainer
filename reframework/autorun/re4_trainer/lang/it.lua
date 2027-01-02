@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "Tagliola",
     ["Tripwire bomb"] = "Bomba a filo",
     ["Laser turret"] = "Torretta laser",
+    ["Hanging treasure"] = "Tesoro appeso",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "Gabbie per uccelli e altre cose che lasciano cadere un oggetto se colpite, in rosa. Spariscono una volta colpite.",
     ["Medallion"] = "Medaglione",
     -- Teleport
     ["Your position"] = "La tua posizione",

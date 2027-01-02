@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "Медвежий капкан",
     ["Tripwire bomb"] = "Бомба-растяжка",
     ["Laser turret"] = "Лазерная турель",
+    ["Hanging treasure"] = "Подвешенное сокровище",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "Птичьи клетки и другое, из чего при выстреле выпадает предмет, розовым. Исчезают, когда вы их сбили.",
     ["Medallion"] = "Медальон",
     -- Teleport
     ["Your position"] = "Ваша позиция",

@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "Wnyki",
     ["Tripwire bomb"] = "Bomba z linką",
     ["Laser turret"] = "Wieżyczka laserowa",
+    ["Hanging treasure"] = "Wiszący skarb",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "Klatki dla ptaków i inne rzeczy, z których po strzale wypada przedmiot, na różowo. Znikają po zestrzeleniu.",
     ["Medallion"] = "Medalion",
     -- Teleport
     ["Your position"] = "Twoja pozycja",

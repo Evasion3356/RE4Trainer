@@ -60,6 +60,7 @@ local cfg = {
     esp_line = false,
     esp_traps = true,
     esp_medallions = true,
+    esp_hanging = true,
     esp_distance = 60.0,   -- metres
     aimbot = false,
     aim_always = false,    -- false: only while aiming a gun
@@ -1953,11 +1954,11 @@ local function draw_esp()
     end
 end
 
--- Traps and medallions for the ESP, one kind per slow tick, as the game has no list of them.
+-- Traps, medallions and hanging treasure for the ESP, one kind per slow tick, as the game has no list of them.
 local marks = { found = {}, kind = 0, stores = {} }
 
--- It hangs on a string, 0.6 m under the position of the object, and swings. The part to hit is the medallion itself.
-function marks.medallion_at(c)
+-- Medallions and cages hang on a string, about 0.5 m under the position of the object, and swing. This is the part to hit.
+function marks.hit_part_at(c)
     local part = c:get_field("_BreakObj")
     local colliders = part and part:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
     local box = colliders and colliders:call("calculateBoundingAabb")
@@ -1974,7 +1975,9 @@ marks.kinds = {
     end, "esp_traps", 0xFF20A0FF },
     { "chainsaw.GmSensorBomb", "Tripwire bomb", function(c) return c:get_field("_Routine") == 0 end, "esp_traps", 0xFF20A0FF }, -- Wait
     { "chainsaw.GmLaserTurret", "Laser turret", function(c) return c:get_field("_Available") end, "esp_traps", 0xFF20A0FF },
-    { "chainsaw.GmBlueCoin", "Medallion", function(c) return c:call("get_Routine") == 0 end, "esp_medallions", 0xFFFFC878, marks.medallion_at }, -- Wait
+    { "chainsaw.GmBlueCoin", "Medallion", function(c) return c:call("get_Routine") == 0 end, "esp_medallions", 0xFFFFC878, marks.hit_part_at }, -- Wait
+    -- Also finds GmShootObj4DLC, the birdcages of the treasure map expansion.
+    { "chainsaw.GmShootObj", "Hanging treasure", function(c) return c:call("get_Routine") == 0 end, "esp_hanging", 0xFFFF80FF, marks.hit_part_at }, -- Wait
 }
 
 function marks.spot(p) return string.format("%.1f %.1f %.1f", p.x, p.y, p.z) end
@@ -2922,6 +2925,7 @@ local function page_targeting()
         ui.toggles({ { "Boxes", "esp_box" }, { "Names", "esp_name" }, { "Health", "esp_health" }, { "Lines", "esp_line" } })
         ui.toggle("Traps", "esp_traps", "Bear traps, tripwire bombs and laser turrets, in orange. Gone once they are used up.")
         ui.toggle("Medallions", "esp_medallions", "The blue ones to shoot for the merchant's requests, in light blue. Gone once you shot them.")
+        ui.toggle("Hanging treasure", "esp_hanging", "Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them.")
         ui.slider("Distance", "esp_distance", 5.0, 200.0, "%.0f m")
     end)
     ui.card("Aimbot", function()

@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "トラバサミ",
     ["Tripwire bomb"] = "ワイヤー爆弾",
     ["Laser turret"] = "レーザータレット",
+    ["Hanging treasure"] = "吊るされた財宝",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "鳥かごなど、撃つとアイテムを落とすものをピンクで表示します。撃つと消えます。",
     ["Medallion"] = "メダリオン",
     -- Teleport
     ["Your position"] = "現在地",

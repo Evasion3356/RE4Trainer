@@ -143,6 +143,9 @@ Write down here what the user confirms in play, with the date.
   `GmSensorBomb` were loaded but not drawn, so those and `GmLaserTurret` are from the code only.
 - Medallions in the ESP: `GmBlueCoin`, `get_Routine` 0 while it hangs and 1 once shot (read in the game 2027-01-01, one shot and four not).
   It hangs 0.6 m under the position of the object; the collider of `_BreakObj` is the medallion itself, and gone once shot.
+- Hanging treasure in the ESP: `GmShootObj`. Birdcages of the treasure map expansion are `GmShootObj4DLC` (mesh `sm84_900`, named 鳥かご), which a search for `GmShootObj` finds too.
+  `get_Routine` 0 while whole (read in the game 2027-01-02, two cages, one of them the user was looking at); 1 Break, 2 Broken, 3 Hide are from the enum. The collider of `_BreakObj` is the cage, 0.5 m under the object.
+  The `DropItem` in it is not drawn until then. What else is a plain `GmShootObj` was not seen in the game, so the label does not say birdcage. Confirmed in play by the user (2027-01-02): works well.
 - Item descriptions: `getItemCaptionMsgId`. Those of keychains only refer to an effect, for 7 of 32 the wrong one, so the trainer asks `StatusEffectManager.getItemEffects` and uses
   the text named after the number. Effect 100700 (bolts, by `getCraftBonusUpValue`) has no text of its own. Read in the game 2027-01-01. Recipes for mixed herbs have none.
 - Typewriter anywhere: `ArmouryFlowController.open` with an `OpenParam`, as between chapters. It waits while the game is paused. On closing, `AttacheCaseSetupController` leaves the

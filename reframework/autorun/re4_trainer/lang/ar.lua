@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "فخ الدببة",
     ["Tripwire bomb"] = "قنبلة السلك",
     ["Laser turret"] = "برج الليزر",
+    ["Hanging treasure"] = "كنز معلّق",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "أقفاص الطيور وغيرها مما يُسقط غرضًا عند إصابته، بالوردي. تختفي بعد إصابتها.",
     ["Medallion"] = "ميدالية",
     -- Teleport
     ["Your position"] = "موقعك",

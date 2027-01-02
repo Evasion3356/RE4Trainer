@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- ESP: "Hanging treasure" shows birdcages and other things that drop an item when you shoot them, in pink.
+
 ## 1.1.2 — 2027-01-01
 
 - Fixed: the aimbot, silent aim and triggerbot ignored every Ganado that was going to grow a parasite, for as long as it lived. New in 1.1.1.

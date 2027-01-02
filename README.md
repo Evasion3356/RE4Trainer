@@ -18,7 +18,7 @@ Closed the window? Open **Script Generated UI → RE4 Trainer** in REFramework a
 - **Player**: god mode, also for your partner, ignore hits, damage taken, heal, max health, move and game speed.
 - **Combat**: ammo, unlimited items, knives and armor, recoil, no sway while aiming, spread, focused shots, reload speed, rate of fire, crosshair (type, size and color, apart from the shots), one-hit kills, damage dealt, freeze enemies.
 - **Weapons**: every upgrade of every weapon you carry, also the exclusive ones, up and down. For the gun in hand: clip size, critical chance, penetration, range, pellets and their spread.
-- **ESP and aimbot**: also traps and medallions in the ESP, silent aim (shots turn to the enemy, your view does not) and a triggerbot.
+- **ESP and aimbot**: also traps, medallions and hanging treasure (birdcages) in the ESP, silent aim (shots turn to the enemy, your view does not) and a triggerbot.
 - **Teleport**: save, load, undo, and bring your partner to you.
 - **Items**: add items, with their descriptions when you point at them, also treasures, gold and silver tokens, keychains and case designs (also all you miss at once), craft without materials, fill stacks, attache case size.
 - **World**: open the typewriter (save, load, storage) anywhere.

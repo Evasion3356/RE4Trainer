@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "집게덫",
     ["Tripwire bomb"] = "인계철선 폭탄",
     ["Laser turret"] = "레이저 포탑",
+    ["Hanging treasure"] = "매달린 보물",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "새장 등 쏘면 아이템을 떨어뜨리는 것을 분홍색으로 표시합니다. 맞히면 사라집니다.",
     ["Medallion"] = "메달리온",
     -- Teleport
     ["Your position"] = "현재 위치",

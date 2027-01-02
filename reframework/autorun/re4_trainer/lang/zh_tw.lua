@@ -182,6 +182,8 @@ return {
     ["Bear trap"] = "捕獸器",
     ["Tripwire bomb"] = "絆索炸彈",
     ["Laser turret"] = "雷射砲塔",
+    ["Hanging treasure"] = "懸掛的寶藏",
+    ["Birdcages and other things that drop an item when you shoot them, in pink. Gone once you shot them."] = "以粉紅色顯示鳥籠等射擊後會掉落道具的物體。擊中後不再顯示。",
     ["Medallion"] = "藍色徽章",
     -- Teleport
     ["Your position"] = "你的位置",
