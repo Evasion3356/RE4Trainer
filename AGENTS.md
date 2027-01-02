@@ -69,7 +69,9 @@ Write down here what the user confirms in play, with the date.
   663 damage, then 16 bullets with 0 for 1.7 s, then 663 again, and none of the four flags set.
 - Fake deaths: a Ganado that is to get up again gets full health from the deadly hit (`Ch1c0HeadUpdaterCommon.executeRevival`), and while `CurrentRevivalState` is 2 (`RevivalFakeDead`),
   `onHitDamageCheck` sets the damage of every hit to 0, after `calcInfo`. Measured on 2027-01-01: 513 health, hit for 567, then 1080 of 1080 through four more hits, then normal again; no flag
-  of `HitPoint` set and `MotionDamageRate` 1. The state itself was not recorded then. `silent.unhurt` goes by it. With parasites A and B, `Invincible` is set instead (`parasiteCheck`).
+  of `HitPoint` set and `MotionDamageRate` 1. The state itself was not recorded then.
+  Recorded later that day, 10 shots at Ganados with aimbot and triggerbot: 6 did damage; 2 would have killed but set off the fake death (680 on 540 health, which stayed 540; `CurrentRevivalState` 0 before, 3 later), which cannot
+  be known beforehand, and in the 3 s after the first of them no shot was fired; 1 hit the weapon the Ganado held (`wp5801`); 1 went into scenery 2.4 m in front of it. `silent.unhurt` goes by it. With parasites A and B, `Invincible` is set instead (`parasiteCheck`).
 - All enemy classes were searched for this on 2027-01-01 (writes of 0 to `DamageInfo.Damage`, of full health to `HitPoint`, of its flags). Read in the code, not seen in play. Skipped by `silent.unhurt`:
   Mendez before his fight (`Ch1b5z1`, always 0), Krauser leaving, mutated Krauser in two actions; by `silent.spared`, for every kind: `EnemySpawnParam.isConditionEnableNoDamageCtrlFlag` (story).
   Left out: Armadura posing as a suit (`RoleMode`, 0 damage in some cases; its parasite also comes at low health, with health set to 1), Regenerador (`FakeDead`, `Transforming` refills health; never skipped), and
