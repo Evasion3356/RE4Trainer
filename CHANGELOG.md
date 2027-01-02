@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.2 — unreleased
+## 1.1.2 — 2027-01-01
 
 - Fixed: the aimbot, silent aim and triggerbot ignored every Ganado that was going to grow a parasite, for as long as it lived. New in 1.1.1.
 
