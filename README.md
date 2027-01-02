@@ -15,7 +15,7 @@ Closed the window? Open **Script Generated UI → RE4 Trainer** in REFramework a
 
 ## Pages
 
-- **Player**: god mode, also for your partner, ignore hits, damage taken, heal, max health, move and game speed.
+- **Player**: god mode, also for your partner, ignore hits, auto block (parries with the knife), auto dodge, damage taken, heal, max health, move and game speed.
 - **Combat**: ammo, unlimited items, knives and armor, recoil, no sway while aiming, spread, focused shots, reload speed, rate of fire, crosshair (type, size and color, apart from the shots), one-hit kills, damage dealt, freeze enemies.
 - **Weapons**: every upgrade of every weapon you carry, also the exclusive ones, up and down. For the gun in hand: clip size, critical chance, penetration, range, pellets and their spread.
 - **ESP and aimbot**: also traps, medallions and hanging treasure (birdcages) in the ESP, silent aim (shots turn to the enemy, your view does not) and a triggerbot.

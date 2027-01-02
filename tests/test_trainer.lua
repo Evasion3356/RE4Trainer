@@ -459,6 +459,38 @@ set("One-hit kills", true) eq(hit(enemy_head, 1), 999999, "one-hit kill") eq(hit
 eq(hit(my_head, 100), 100, "one-hit kills: not for the player") set("One-hit kills", false) slide("damage_dealt", 1.0)
 local function invincible(go) return fire("chainsaw.HitController.get_Invincible", { 0, obj("hc", {}, { get_DamageOwner = go }).addr }, gives(0)) end
 eq(invincible(my_head), 0, "hits count") set("Ignore hits", true) eq(invincible(my_head), 1, "hits ignored") eq(invincible(enemy_head), 0, "enemies can be hit") set("Ignore hits", false)
+do -- blocking and dodging
+    local function side(name, log)
+        local i = obj(name, { on = false, accepting = false, reserve = false })
+        i.m.get_RequestEnable = function() return i.f.on end
+        i.m.set_RequestEnable = function(v) i.f.on = v end
+        i.m.get_Accepting = function() return i.f.accepting end
+        i.m.get_RequestReserve = function() return i.f.reserve end
+        i.m.addTarget = function(a) assert(a.kind == "attack") i.f.on = true if i.f.accepting and a.f.ActTiming then log.done = (log.done or "") .. name end end
+        return i
+    end
+    -- seen: the game's own checks let the attack through. able: a press is allowed.
+    local function attack(button, now, seen, able, before)
+        local log = {}
+        local parry, avoid = side("parry", log), side("avoid", log)
+        parry.f.on, avoid.f.on = before or false, before or false
+        local function press(i) return function() i.f.reserve = able end end
+        local function accept(i) return function() i.f.reserve, i.f.accepting = false, true end end
+        local signs = obj("signs", {}, { get_ParryInfo = parry, get_AvoidInfo = avoid, requestReserveParry = press(parry), requestReserveAvoid = press(avoid),
+            updateParryRequest = accept(parry), updateAvoidRequest = accept(avoid) })
+        local a = obj("attack", { ActTiming = now, ButtonType = button })
+        local i = button == 1 and avoid or parry
+        fire("chainsaw.PlayerHeadActionSign.onHitActionSign", { 0, signs.addr, a.addr }, function() if seen then i.m.addTarget(a) end return 0 end)
+        return log.done, i.f.on
+    end
+    eq(attack(0, true, true, true), nil, "no block by itself") set("Auto block", true)
+    eq(attack(0, true, true, true), "parry", "auto block") eq(attack(1, true, true, true), nil, "auto block does not dodge")
+    eq(attack(0, false, true, true), nil, "not too early") eq(attack(0, true, true, false), nil, "not without a knife")
+    local done, on = attack(0, true, false, true, true) eq(done, nil, "not from behind") eq(on, true, "another attack stays noted")
+    set("Auto block", false) set("Auto dodge", true)
+    eq(attack(1, true, true, true), "avoid", "auto dodge") eq(attack(0, true, true, true), nil, "auto dodge does not block")
+    set("Auto dodge", false) clean("blocking: no errors")
+end
 click("Heal") eq(my_hp.f.now, 1000, "heal") eq(ashley_hp.f.now, 600, "partner healed") click("+100 max health") eq(MAXUP, 100, "max health")
 -- The game sets the time of a body at the end of this.
 local function body_time(go)
@@ -712,6 +744,9 @@ TRAPS = { ["chainsaw.GmShootObj"] = { obj("cage", { _BreakObj = hit_part }, { ge
 for _ = 1, 5 do tick() end eq(select(2, drawn("text")), "Hanging treasure  7 m", "ESP birdcage") whole = 2 eq(drawn("outline_rect"), 0, "shot birdcage") whole = 0
 set("Hanging treasure", false) eq(drawn("outline_rect"), 0, "hanging treasure off") set("Hanging treasure", true) TRAPS = {} for _ = 1, 5 do tick() end enemy_hp.f.now = 100 clean("marks: no errors")
 set("Aimbot", true) tick() eq(view_camera.f.pitch, 0.0, "aimbot waits for aiming")
+eq(drawn("outline_circle"), 0, "no area on another page") NAV = "ESP and aimbot##nav" cbs.on_frame() NAV = nil
+eq(drawn("outline_circle"), 1, "area shown next to its slider") DRAW = false eq(drawn("outline_circle"), 0, "no area without aiming")
+AIMING = true eq(drawn("outline_circle"), 1, "area while aiming") AIMING = false DRAW = true
 AIMING = true tick() tick() assert(view_camera.f.pitch > 0.0, "aims up") eq(view_camera.f.yaw, 0.5, "straight ahead")
 local UC = "chainsaw.PlayerHeadUpdater.updateCommand"
 local function presses(who) PRESSED = nil fire(UC, { 0, who or head }, gives(0)) return PRESSED end

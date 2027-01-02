@@ -13,6 +13,8 @@ local cfg = {
     god_mode = false,
     god_partner = false,   -- Ashley, or whoever is with the player
     no_hits = false,
+    auto_block = false,
+    auto_dodge = false,
     damage_taken = 1.0,
     move_speed = 1.0,
     game_speed = 1.0,
@@ -595,6 +597,45 @@ end, function(ret)
     if cfg.no_hits and thread.get_hook_storage().mine then return TRUE end
     return ret
 end)
+
+-- Blocking and dodging. While an attack is near, the game reports it here every frame. ActTiming is the moment at which
+-- a press counts. By then the game has noted whether it is also the moment for a perfect parry (JustTiming).
+-- So that is when the button is "pressed", and the same report is given again, which now finds it pressed.
+do
+    local BLOCK = { option = "auto_block", info = "get_ParryInfo", reserve = "requestReserveParry", accept = "updateParryRequest" }
+    local DODGE = { option = "auto_dodge", info = "get_AvoidInfo", reserve = "requestReserveAvoid", accept = "updateAvoidRequest" }
+    hook("chainsaw.PlayerHeadActionSign", "onHitActionSign", function(args)
+        if not cfg.auto_block and not cfg.auto_dodge then return end
+        local storage = thread.get_hook_storage()
+        guarded("auto block", function()
+            local attack = sdk.to_managed_object(args[3])
+            if not attack or not attack:get_field("ActTiming") then return end
+            local way = attack:get_field("ButtonType") == 1 and DODGE or BLOCK -- chainsaw.ActionSignButton
+            if not cfg[way.option] then return end
+            local signs = this_of(args)
+            local info = signs:call(way.info)
+            if not info or info:call("get_Accepting") then return end -- pressed already
+            -- The game sets this again if the attack can be answered, for example if it comes from the front.
+            storage.enabled = info:call("get_RequestEnable")
+            info:call("set_RequestEnable", false)
+            storage.signs, storage.attack, storage.info, storage.way = signs, attack, info, way
+        end)
+    end, function(ret)
+        local s = thread.get_hook_storage()
+        if not s.info then return ret end
+        guarded("auto block", function()
+            if not s.info:call("get_RequestEnable") then
+                if s.enabled then s.info:call("set_RequestEnable", true) end
+                return
+            end
+            s.signs:call(s.way.reserve) -- refuses when the player cannot, such as without a knife
+            if not s.info:call("get_RequestReserve") then return end
+            s.signs:call(s.way.accept)
+            s.info:call("addTarget", s.attack)
+        end)
+        return ret
+    end)
+end
 
 -- Ammo. The game has this flag for weapons with unlimited ammo.
 hook("chainsaw.WeaponItem", "get_IsBulletFull", nil, function(ret)
@@ -1896,7 +1937,7 @@ local function update_esp()
     end
     local from, _, camera = camera_pose()
     if not from then esp_view = nil return end
-    local v = { fov = camera:call("get_FOV"), enemies = {} }
+    local v = { fov = camera:call("get_FOV"), aiming = is_aiming(), enemies = {} }
     for _, t in ipairs(cfg.esp and targets or {}) do
         if is_alive(t) then
             local head, _, root = target_points(t)
@@ -1948,7 +1989,7 @@ local function draw_esp()
     if not v then return end
     local screen = imgui.get_display_size()
     for _, e in ipairs(v.enemies) do draw_enemy(e, screen) end
-    if cfg.aimbot and cfg.aim_circle and v.fov and v.fov > 0 then
+    if cfg.aimbot and cfg.aim_circle and (v.aiming or silent.editing()) and v.fov and v.fov > 0 then
         local radius = math.tan(math.rad(cfg.aim_fov)) / math.tan(math.rad(v.fov * 0.5)) * screen.y * 0.5
         draw.outline_circle(screen.x * 0.5, screen.y * 0.5, radius, 0x80FFFFFF, 64)
     end
@@ -2785,6 +2826,8 @@ local function page_player()
         ui.toggle("God mode", "god_mode", "Hits cost no health. Scripted deaths and falls still kill.")
         ui.toggle("Protect your partner", "god_partner", "The same for Ashley, or whoever is with you.")
         ui.toggle("Ignore hits", "no_hits", "Attacks do not register at all. May break scripted grabs.")
+        ui.toggle("Auto block", "auto_block", "Parries with the knife at the last moment, whenever the game lets you. Needs a knife, and wears it out as usual.")
+        ui.toggle("Auto dodge", "auto_dodge", "Dodges attacks for which the game shows the button to evade.")
         ui.multiplier("Damage taken", "damage_taken", 0.0, 3.0)
         ui.main_button("Heal", heal)
         ui.note(view.partner and tr("Your partner: %s", view.partner) or "Also heals your partner.")
@@ -3124,7 +3167,7 @@ end
 
 -- Name, page, and the settings counted in the badge.
 local PAGES = {
-    { "Player", page_player, { "god_mode", "god_partner", "no_hits", "damage_taken", "move_speed", "game_speed" } },
+    { "Player", page_player, { "god_mode", "god_partner", "no_hits", "auto_block", "auto_dodge", "damage_taken", "move_speed", "game_speed" } },
     { "Combat", page_combat, { "infinite_clip", "free_reload", "infinite_items", "unbreakable", "no_recoil", "no_sway", "no_spread",
         "focused_shots", "reload_speed", "fire_rate", "one_hit_kill", "damage_dealt", "crosshair", "crosshair_look", "crosshair_fixed",
         "crosshair_color", "crosshair_rave" } },
@@ -3280,6 +3323,11 @@ re.on_frame(function()
         end)
     end)
 end)
+
+-- The area also shows without aiming while its slider is on the screen.
+function silent.editing()
+    return cfg.show_window and reframework:is_drawing_ui() and ui.page == "ESP and aimbot"
+end
 
 re.on_frame(function()
     local editing = cfg.show_window and reframework:is_drawing_ui() and ui.page == "Combat"

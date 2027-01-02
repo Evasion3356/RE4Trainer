@@ -80,6 +80,10 @@ Write down here what the user confirms in play, with the date.
   0 by what was hit or used: iron parts (Ganado, Garrador), Verdugo, El Gigante, `Ch4d7z0`. The Chainsaw Ganado (`Ch1d1z1`) has no such code of its own, so its 0 comes from `onCalculateDamage`.
 - Damage by animation: `EnemyBodyHitDriver.onCalculateDamage` multiplies by `EnemyBodyUpdater.MotionDamageRate`, which animations (`EnemyDamageRateTrack`) set every frame with `setRate`,
   0 for no damage, and which is reset to 1 in between. So `silent.no_damage` goes by what `setRate` set in the last 0.15 s. Not confirmed yet that this was the 0 measured.
+- Blocking and dodging ("Auto block" and "Auto dodge": "tested and working", user, 2027-01-02, without naming attacks; the rest is read from the code): while an attack is near, `PlayerHeadActionSign.onHitActionSign(ActionSignHitInfo)` runs every frame. After its checks
+  (angle, state) it goes by `ButtonType` to `ParryInfo` (0, knife) or `AvoidInfo` (1, evade) with `addTarget`, which sets `RequestEnable`. A press is `requestReserveParry/Avoid` (refuses without a knife, in some
+  actions, and for `IgnoreParryTimer` after a press); `updateParryRequest/AvoidRequest` turns it into `Accepting` for `_ParryAcceptTime`. An `addTarget` with `ActTiming` while accepting sets `RequestAction`, the parry or dodge.
+  `JustTiming` (perfect) is kept from attacks seen before the press. So "Auto block" and "Auto dodge" press at `ActTiming` and give the same attack to `addTarget` again. When `ActTiming` starts for dodges was not measured.
 - Ammo: `WeaponItem.get_IsBulletFull` is the game's flag for unlimited ammo. `CsInventory.reload` has a `noCost` parameter,
   and so has `enableReloadItem`, which is asked first and otherwise wants ammo in the case.
 - Ammo counter: `RemainingBulletSlotGui.setAmmoColorPanel(cur, max, infiniteAll, infiniteAmmo, id)` and, in the quick slots, `AmmoGui.draw` pick the play state; `infiniteAmmo`

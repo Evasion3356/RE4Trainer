@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — 2027-01-02
+
+- Player: "Auto block" parries attacks with the knife at the right moment.
+- Player: "Auto dodge" dodges the attacks for which the game shows the button to evade.
+- Aimbot: the circle of "Show area" is only on the screen while you aim, and while this page of the menu is open.
+
 ## 1.2.0 — 2027-01-02
 
 - ESP: "Hanging treasure" shows birdcages and other things that drop an item when you shoot them, in pink.
