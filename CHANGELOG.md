@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2027-01-02
 
 - ESP: "Hanging treasure" shows birdcages and other things that drop an item when you shoot them, in pink.
 
